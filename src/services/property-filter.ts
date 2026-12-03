@@ -94,13 +94,6 @@ export class PropertyFilter {
       categoryPriority: ['basic', 'query', 'options', 'advanced']
     },
     
-    // OpenAI - AI operations
-    'nodes-base.openAi': {
-      required: [],
-      common: ['resource', 'operation', 'chatModel', 'model', 'prompt', 'options'],
-      categoryPriority: ['basic', 'model', 'input', 'options', 'advanced']
-    },
-    
     // Google Sheets - Spreadsheet operations
     'nodes-base.googleSheets': {
       required: [],
@@ -127,13 +120,6 @@ export class PropertyFilter {
       required: [],
       common: ['mode', 'combineBy', 'fieldsToMatchString', 'joinMode', 'outputDataFrom', 'numberInputs', 'options'],
       categoryPriority: ['basic', 'merge', 'advanced']
-    },
-    
-    // Function (legacy) - Custom functions
-    'nodes-base.function': {
-      required: [],
-      common: ['functionCode'],
-      categoryPriority: ['basic', 'code', 'advanced']
     },
     
     // Split In Batches - Batch processing

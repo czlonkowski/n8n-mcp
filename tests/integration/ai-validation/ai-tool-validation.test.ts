@@ -21,6 +21,10 @@ import {
   createVectorStoreToolNode,
   createWorkflowToolNode,
   createCalculatorToolNode,
+  createAIAgentNode,
+  createLanguageModelNode,
+  createAIConnection,
+  mergeConnections,
   createAIWorkflow
 } from './helpers';
 
@@ -50,42 +54,6 @@ describe('Integration: AI Tool Validation', () => {
   // ======================================================================
 
   describe('HTTP Request Tool', () => {
-    it('should warn (not error) on missing toolDescription', async () => {
-      const httpTool = createHTTPRequestToolNode({
-        name: 'HTTP Request Tool',
-        toolDescription: '', // Missing - n8n still runs the tool
-        url: 'https://api.example.com/data',
-        method: 'GET'
-      });
-
-      const workflow = createAIWorkflow(
-        [httpTool],
-        {},
-        {
-          name: createTestWorkflowName('HTTP Tool - No Description'),
-          tags: ['mcp-integration-test', 'ai-validation']
-        }
-      );
-
-      const created = await client.createWorkflow(workflow);
-      context.trackWorkflow(created.id!);
-
-      const response = await handleValidateWorkflow(
-        { id: created.id },
-        repository,
-        mcpContext
-      );
-
-      expect(response.success).toBe(true);
-      const data = response.data as ValidationResponse;
-
-      const errorCodes = (data.errors ?? []).map(e => e.details?.code || e.code);
-      expect(errorCodes).not.toContain('MISSING_TOOL_DESCRIPTION');
-
-      const warningCodes = (data.warnings ?? []).map(w => w.details?.code || w.code);
-      expect(warningCodes).toContain('MISSING_TOOL_DESCRIPTION');
-    });
-
     it('should detect missing URL', async () => {
       const httpTool = createHTTPRequestToolNode({
         name: 'HTTP Request Tool',
@@ -118,8 +86,8 @@ describe('Integration: AI Tool Validation', () => {
       expect(data.valid).toBe(false);
       expect(data.errors).toBeDefined();
 
-      const errorCodes = data.errors!.map(e => e.details?.code || e.code);
-      expect(errorCodes).toContain('MISSING_URL');
+      // Reported by the HTTP Request node's own required-field check.
+      expect(data.errors!.some(e => e.node === 'HTTP Request Tool' && /Required property 'URL'/.test(e.message))).toBe(true);
     });
 
     it('should validate valid HTTP Request Tool', async () => {
@@ -129,10 +97,17 @@ describe('Integration: AI Tool Validation', () => {
         url: 'https://api.weather.com/current',
         method: 'GET'
       });
+      // The HTTP Request node is a regular node, so it needs an agent to be part of a
+      // workflow (a lone node fails the single-node check).
+      const model = createLanguageModelNode('openai', { name: 'OpenAI Chat Model' });
+      const agent = createAIAgentNode({ name: 'AI Agent', text: 'You are a weather assistant' });
 
       const workflow = createAIWorkflow(
-        [httpTool],
-        {},
+        [model, httpTool, agent],
+        mergeConnections(
+          createAIConnection('OpenAI Chat Model', 'AI Agent', 'ai_languageModel'),
+          createAIConnection('HTTP Request Tool', 'AI Agent', 'ai_tool')
+        ),
         {
           name: createTestWorkflowName('HTTP Tool - Valid'),
           tags: ['mcp-integration-test', 'ai-validation']

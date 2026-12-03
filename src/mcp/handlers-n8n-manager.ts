@@ -1375,13 +1375,23 @@ export async function handleDeleteWorkflow(args: unknown, context?: InstanceCont
     }
     
     if (error instanceof N8nApiError) {
+      // n8n 3.x refuses to delete a published workflow (409). Deleting it implicitly
+      // would also take a live workflow offline, so say how to do it instead.
+      const published = error.statusCode === 409 && /published/i.test(error.message);
       return {
         success: false,
         error: getUserFriendlyErrorMessage(error),
-        code: error.code
+        code: error.code,
+        ...(published
+          ? {
+              hint:
+                'The workflow is published. Unpublish it first with n8n_update_partial_workflow ' +
+                '(operations: [{type: "deactivateWorkflow"}]), then delete it.'
+            }
+          : {})
       };
     }
-    
+
     return {
       success: false,
       error: error instanceof Error ? error.message : 'Unknown error occurred'

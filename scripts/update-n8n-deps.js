@@ -5,7 +5,7 @@
  * Can be run manually or via GitHub Actions
  */
 
-const { execSync } = require('child_process');
+const { execFileSync, execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -35,19 +35,33 @@ class N8nDependencyUpdater {
   }
 
   /**
-   * Resolve the set of n8n sub-package versions compatible with the current
-   * `n8n@latest` release. The `n8n` meta package is the source of truth for
-   * which sub-package versions constitute "n8n X.Y.Z" — individual
-   * sub-packages (notably n8n-nodes-base, n8n-workflow) don't keep their
-   * `latest` dist-tag in sync, so querying each one's tag can return
-   * versions older than what n8n itself depends on.
+   * Resolve one consistent set of n8n sub-package versions.
+   *
+   * n8n stopped publishing the runnable `n8n` package to npm with 3.0 (its
+   * `latest` tag stayed on 2.x), so it can no longer be the source of truth.
+   * @n8n/n8n-nodes-langchain pins exact versions of n8n-core, n8n-nodes-base
+   * and n8n-workflow, so its release under the given dist-tag (default
+   * `stable`, override with N8N_DIST_TAG) defines the set. The per-package
+   * tags are not kept in sync (n8n-workflow's `stable` tag lagged a major
+   * behind), so they are not queried individually.
    */
   getN8nDependencySet() {
+    const anchor = '@n8n/n8n-nodes-langchain';
+    const tag = process.env.N8N_DIST_TAG || 'stable';
     try {
-      const output = execSync('npm view n8n@latest dependencies --json', { encoding: 'utf8' });
-      return JSON.parse(output);
+      const version = execFileSync('npm', ['view', `${anchor}@${tag}`, 'version'], { encoding: 'utf8' }).trim();
+      const deps = JSON.parse(
+        execFileSync('npm', ['view', `${anchor}@${version}`, 'dependencies', '--json'], { encoding: 'utf8' })
+      );
+      console.log(`Resolved ${anchor}@${tag} = ${version}\n`);
+      return {
+        [anchor]: version,
+        'n8n-nodes-base': deps['n8n-nodes-base'],
+        'n8n-core': deps['n8n-core'],
+        'n8n-workflow': deps['n8n-workflow'],
+      };
     } catch (error) {
-      console.error('Failed to resolve n8n@latest dependencies:', error.message);
+      console.error(`Failed to resolve ${anchor}@${tag} dependencies:`, error.message);
       return null;
     }
   }
@@ -64,7 +78,7 @@ class N8nDependencyUpdater {
   /**
    * Check which packages need updates.
    *
-   * Versions are resolved from `n8n@latest`'s dependency pins rather than
+   * Versions are resolved from one anchor package's exact pins rather than
    * each sub-package's own `latest` dist-tag — n8n does not keep the
    * per-package tags in sync, which previously caused this script to
    * propose downgrades.
@@ -81,7 +95,7 @@ class N8nDependencyUpdater {
 
     const metaDeps = this.getN8nDependencySet();
     if (!metaDeps) {
-      console.error('Aborting: could not resolve n8n@latest dependency set');
+      console.error('Aborting: could not resolve the n8n dependency set');
       return [];
     }
 
@@ -95,7 +109,7 @@ class N8nDependencyUpdater {
         continue;
       }
       if (!latestVersion) {
-        console.error(`${dep} is not listed in n8n@latest dependencies — skipping`);
+        console.error(`${dep} is not in the resolved n8n dependency set — skipping`);
         continue;
       }
 
@@ -110,7 +124,7 @@ class N8nDependencyUpdater {
           latest: latestVersion,
         });
       } else {
-        console.log(`⏭️  ${dep}: ${currentVersion} is ahead of n8n@latest pin ${latestVersion} — skipping (no downgrade)`);
+        console.log(`⏭️  ${dep}: ${currentVersion} is ahead of the resolved pin ${latestVersion} — skipping (no downgrade)`);
       }
     }
 
@@ -170,7 +184,7 @@ class N8nDependencyUpdater {
     for (const [name, version] of updated) {
       let peers;
       try {
-        const output = execSync(`npm view ${name}@${version} peerDependencies --json`, {
+        const output = execFileSync('npm', ['view', `${name}@${version}`, 'peerDependencies', '--json'], {
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'ignore']
         });

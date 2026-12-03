@@ -4,6 +4,20 @@
 
 **CRITICAL FIRST STEP**: Check existing releases to avoid version conflicts!
 
+**n8n 3.x: the `n8n` package is no longer on npm.** n8n publishes only the node packages
+(`n8n-nodes-base`, `n8n-core`, `n8n-workflow`, `@n8n/n8n-nodes-langchain`) since 3.0; the
+runnable app is Docker-only and the `n8n` package's `latest` tag stayed on 2.x.
+- `update:n8n` resolves the version set from `@n8n/n8n-nodes-langchain@stable`, which pins the
+  other three exactly. Set `N8N_DIST_TAG=beta` (or another tag) to target a different line.
+- `check:settings-drift` reads the Public API spec from the `n8n` npm package when the release
+  exists there (2.x) and otherwise assembles it from the release tag `n8n@<version>` on GitHub
+  (`scripts/n8n-source-spec.ts`, needs `git`). The release is found by matching the installed
+  `n8n-nodes-base`/`n8n-workflow` against the package versions at each tag; it is usually one
+  patch above the nodes-base number (nodes-base 3.4.2 ships in n8n 3.4.3).
+- Nodes n8n removes are listed in `src/constants/removed-nodes.ts` with n8n's documented
+  replacement, so validation reports `NODE_REMOVED` instead of "Unknown node type". After a
+  rebuild, diff core `node_type`s against the previous DB and extend the table if n8n removed more.
+
 **IMPORTANT: Community nodes are preserved automatically!**
 - `npm run update:n8n` rebuilds the base node DB; the rebuild now skips rows where `is_community = 1`, so community nodes survive automatically (no manual backup/restore needed)
 - `npm run fetch:community` upserts by default (preserves READMEs + AI summaries) — run it to refresh/add community nodes, not to recover them

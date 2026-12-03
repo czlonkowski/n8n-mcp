@@ -22,6 +22,7 @@ import { checkNodeGroups } from './node-groups';
 import { ToolVariantGenerator } from './tool-variant-generator';
 import { isDeprecatedNodeVersion, deprecatedNodeMessage, deprecatedNodeReplacementHint } from './deprecated-nodes';
 import { findNativeAlternative } from './code-native-alternatives';
+import { getRemovedNode, removedNodeMessage } from '../constants/removed-nodes';
 const logger = new Logger({ prefix: '[WorkflowValidator]' });
 
 /**
@@ -698,6 +699,22 @@ export class WorkflowValidator {
       const storedNodeInfo = this.nodeRepository.getNode(NodeTypeNormalizer.normalizeToFullForm(node.type));
       this.checkDeprecatedNode(node, storedNodeInfo, result);
 
+      // Removed in n8n 3.0: name the documented replacement instead of guessing a similar
+      // node, and attach no suggestions so autofix leaves it alone. Checked before the
+      // disabled skip because n8n resolves every node's type when it loads a workflow, so
+      // a disabled removed node still makes the workflow fail.
+      const removed = storedNodeInfo ? undefined : getRemovedNode(node.type);
+      if (removed) {
+        result.errors.push({
+          type: 'error',
+          nodeId: node.id,
+          nodeName: node.name,
+          message: removedNodeMessage(node.type, removed),
+          code: 'NODE_REMOVED',
+        });
+        continue;
+      }
+
       if (node.disabled || isNonExecutableNode(node.type)) continue;
 
       try {
@@ -770,7 +787,6 @@ export class WorkflowValidator {
         }
 
         if (!nodeInfo) {
-
           // Use NodeSimilarityService to find suggestions
           const suggestions = await this.similarityService.findSimilarNodes(node.type, 3);
 

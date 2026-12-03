@@ -58,9 +58,9 @@ describe('TypeStructureService', () => {
 	});
 
 	describe('getAllStructures', () => {
-		it('should return all 24 type structures', () => {
+		it('should return all 23 type structures', () => {
 			const structures = TypeStructureService.getAllStructures();
-			expect(Object.keys(structures)).toHaveLength(24);
+			expect(Object.keys(structures)).toHaveLength(23);
 		});
 
 		it('should return a copy not a reference', () => {
@@ -157,7 +157,7 @@ describe('TypeStructureService', () => {
 
 		it('should return single example array when no examples array exists', () => {
 			// Some types might not have multiple examples
-			const examples = TypeStructureService.getExamples('button');
+			const examples = TypeStructureService.getExamples('hidden');
 			expect(Array.isArray(examples)).toBe(true);
 		});
 	});

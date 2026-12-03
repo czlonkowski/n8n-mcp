@@ -277,10 +277,12 @@ n8n_validate_workflow({id: "workflow_id"})
 #### 1. HTTP Request Tool
 **Use when**: AI needs to call external APIs
 
+Use the regular HTTP Request node connected to the agent's \`ai_tool\` input (\`n8n-nodes-base.httpRequestTool\`). The legacy \`@n8n/n8n-nodes-langchain.toolHttpRequest\` node was removed in n8n 3.0.
+
 **Critical Requirements**:
-- \`toolDescription\`: Clear, 15+ character description
-- \`url\`: API endpoint (can include placeholders)
-- \`placeholderDefinitions\`: Define all {placeholders}
+- \`toolDescription\`: tells the AI when to call the tool and what to pass
+- \`url\`: API endpoint
+- Let the AI fill values with \`$fromAI()\` expressions
 - Proper authentication if needed
 
 **Example**:
@@ -289,22 +291,16 @@ n8n_validate_workflow({id: "workflow_id"})
   type: "addNode",
   node: {
     name: "GitHub Issues Tool",
-    type: "@n8n/n8n-nodes-langchain.toolHttpRequest",
+    type: "n8n-nodes-base.httpRequestTool",
+    typeVersion: 4.2,
     position: [500, 100],
     parameters: {
-      method: "POST",
-      url: "https://api.github.com/repos/{owner}/{repo}/issues",
       toolDescription: "Create GitHub issues. Requires owner (username), repo (repository name), title, and body.",
-      placeholderDefinitions: {
-        values: [
-          {name: "owner", description: "Repository owner username"},
-          {name: "repo", description: "Repository name"},
-          {name: "title", description: "Issue title"},
-          {name: "body", description: "Issue description"}
-        ]
-      },
+      method: "POST",
+      url: "={{ 'https://api.github.com/repos/' + $fromAI('owner', 'Repository owner username') + '/' + $fromAI('repo', 'Repository name') + '/issues' }}",
       sendBody: true,
-      jsonBody: "={{ { title: $json.title, body: $json.body } }}"
+      specifyBody: "json",
+      jsonBody: "={{ { title: $fromAI('title', 'Issue title'), body: $fromAI('body', 'Issue description') } }}"
     }
   }
 }
@@ -538,8 +534,8 @@ if (!result.valid) {
    - Fix: Connect a language model before creating AI Agent
 
 2. **MISSING_TOOL_DESCRIPTION**
-   - Problem: HTTP Request Tool has no toolDescription
-   - Fix: Add clear description (15+ characters)
+   - Problem: a tool has no toolDescription. An error on a Code tool; a warning on a Workflow or Vector Store tool
+   - Fix: Add a clear description (15+ characters)
 
 3. **STREAMING_WITH_MAIN_OUTPUT**
    - Problem: AI Agent in streaming mode has outgoing main connections

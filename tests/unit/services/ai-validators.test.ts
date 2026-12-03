@@ -10,7 +10,6 @@ import {
   type WorkflowJson
 } from '@/services/ai-node-validator';
 import {
-  validateHTTPRequestTool,
   validateCodeTool,
   validateVectorStoreTool,
   validateWorkflowTool,
@@ -18,7 +17,6 @@ import {
   validateMCPClientTool,
   validateCalculatorTool,
   validateThinkTool,
-  validateSerpApiTool,
   validateWikipediaTool,
   validateSearXngTool,
   validateWolframAlphaTool,
@@ -923,17 +921,12 @@ describe('AI Node Validator', () => {
       const httpTool: WorkflowNode = {
         id: 'tool1',
         name: 'Weather API',
-        type: '@n8n/n8n-nodes-langchain.toolHttpRequest',
+        type: 'n8n-nodes-base.httpRequestTool',
         position: [200, 100],
         parameters: {
           toolDescription: 'Get current weather for a city',
           method: 'GET',
-          url: 'https://api.weather.com/v1/current?city={city}',
-          placeholderDefinitions: {
-            values: [
-              { name: 'city', description: 'City name' }
-            ]
-          }
+          url: 'https://api.weather.com/v1/current'
         }
       };
 
@@ -994,7 +987,7 @@ describe('AI Node Validator', () => {
       const invalidTool: WorkflowNode = {
         id: 'tool1',
         name: 'Bad Tool',
-        type: '@n8n/n8n-nodes-langchain.toolHttpRequest',
+        type: '@n8n/n8n-nodes-langchain.toolCode',
         position: [0, 100],
         parameters: {}
       };
@@ -1013,7 +1006,7 @@ describe('AI Node Validator', () => {
 
       const issues = validateAISpecificNodes(workflow);
 
-      expect(issues.filter(i => i.severity === 'error').length).toBeGreaterThan(0);
+      expect(issues.filter(i => i.severity === 'error' && i.nodeName === 'Bad Tool').length).toBeGreaterThan(0);
     });
 
     it('should validate agent with MCP Client Tool (endpointUrl) without errors', () => {
@@ -1096,189 +1089,6 @@ describe('AI Node Validator', () => {
 });
 
 describe('AI Tool Validators', () => {
-  describe('validateHTTPRequestTool', () => {
-    it('should warn (not error) on missing toolDescription', () => {
-      const node: WorkflowNode = {
-        id: 'http1',
-        name: 'Weather API',
-        type: '@n8n/n8n-nodes-langchain.toolHttpRequest',
-        position: [0, 0],
-        parameters: {
-          method: 'GET',
-          url: 'https://api.weather.com/data'
-        }
-      };
-
-      const issues = validateHTTPRequestTool(node);
-
-      expect(issues).toContainEqual(
-        expect.objectContaining({
-          severity: 'warning',
-          code: 'MISSING_TOOL_DESCRIPTION'
-        })
-      );
-      expect(issues.filter(i => i.severity === 'error')).toHaveLength(0);
-    });
-
-    it('should warn on short toolDescription', () => {
-      const node: WorkflowNode = {
-        id: 'http1',
-        name: 'Weather API',
-        type: '@n8n/n8n-nodes-langchain.toolHttpRequest',
-        position: [0, 0],
-        parameters: {
-          method: 'GET',
-          url: 'https://api.weather.com/data',
-          toolDescription: 'Weather'
-        }
-      };
-
-      const issues = validateHTTPRequestTool(node);
-
-      expect(issues).toContainEqual(
-        expect.objectContaining({
-          severity: 'warning',
-          message: expect.stringContaining('toolDescription is too short')
-        })
-      );
-    });
-
-    it('should error on missing URL', () => {
-      const node: WorkflowNode = {
-        id: 'http1',
-        name: 'API Tool',
-        type: '@n8n/n8n-nodes-langchain.toolHttpRequest',
-        position: [0, 0],
-        parameters: {
-          toolDescription: 'Fetches data from an API endpoint',
-          method: 'GET'
-        }
-      };
-
-      const issues = validateHTTPRequestTool(node);
-
-      expect(issues).toContainEqual(
-        expect.objectContaining({
-          severity: 'error',
-          code: 'MISSING_URL'
-        })
-      );
-    });
-
-    it('should error on invalid URL protocol', () => {
-      const node: WorkflowNode = {
-        id: 'http1',
-        name: 'FTP Tool',
-        type: '@n8n/n8n-nodes-langchain.toolHttpRequest',
-        position: [0, 0],
-        parameters: {
-          toolDescription: 'Downloads files via FTP',
-          url: 'ftp://files.example.com/data.txt'
-        }
-      };
-
-      const issues = validateHTTPRequestTool(node);
-
-      expect(issues).toContainEqual(
-        expect.objectContaining({
-          severity: 'error',
-          code: 'INVALID_URL_PROTOCOL'
-        })
-      );
-    });
-
-    it('should allow expressions in URL', () => {
-      const node: WorkflowNode = {
-        id: 'http1',
-        name: 'Dynamic API',
-        type: '@n8n/n8n-nodes-langchain.toolHttpRequest',
-        position: [0, 0],
-        parameters: {
-          toolDescription: 'Fetches data from dynamic endpoint',
-          url: '={{$json.apiUrl}}/users'
-        }
-      };
-
-      const issues = validateHTTPRequestTool(node);
-
-      const urlErrors = issues.filter(i => i.code === 'INVALID_URL_FORMAT');
-      expect(urlErrors).toHaveLength(0);
-    });
-
-    it('should warn on missing placeholderDefinitions for parameterized URL', () => {
-      const node: WorkflowNode = {
-        id: 'http1',
-        name: 'User API',
-        type: '@n8n/n8n-nodes-langchain.toolHttpRequest',
-        position: [0, 0],
-        parameters: {
-          toolDescription: 'Fetches user data by ID',
-          url: 'https://api.example.com/users/{userId}'
-        }
-      };
-
-      const issues = validateHTTPRequestTool(node);
-
-      expect(issues).toContainEqual(
-        expect.objectContaining({
-          severity: 'warning',
-          message: expect.stringContaining('placeholderDefinitions')
-        })
-      );
-    });
-
-    it('should validate placeholder definitions match URL', () => {
-      const node: WorkflowNode = {
-        id: 'http1',
-        name: 'User API',
-        type: '@n8n/n8n-nodes-langchain.toolHttpRequest',
-        position: [0, 0],
-        parameters: {
-          toolDescription: 'Fetches user data',
-          url: 'https://api.example.com/users/{userId}',
-          placeholderDefinitions: {
-            values: [
-              { name: 'wrongName', description: 'User identifier' }
-            ]
-          }
-        }
-      };
-
-      const issues = validateHTTPRequestTool(node);
-
-      expect(issues).toContainEqual(
-        expect.objectContaining({
-          severity: 'error',
-          message: expect.stringContaining('Placeholder "userId" in URL')
-        })
-      );
-    });
-
-    it('should pass valid HTTP Request Tool configuration', () => {
-      const node: WorkflowNode = {
-        id: 'http1',
-        name: 'Weather API',
-        type: '@n8n/n8n-nodes-langchain.toolHttpRequest',
-        position: [0, 0],
-        parameters: {
-          toolDescription: 'Get current weather conditions for a specified city',
-          method: 'GET',
-          url: 'https://api.weather.com/v1/current?city={city}',
-          placeholderDefinitions: {
-            values: [
-              { name: 'city', description: 'City name (e.g. London, Tokyo)' }
-            ]
-          }
-        }
-      };
-
-      const issues = validateHTTPRequestTool(node);
-
-      const errors = issues.filter(i => i.severity === 'error');
-      expect(errors).toHaveLength(0);
-    });
-  });
-
   describe('validateCodeTool', () => {
     it('should error on missing toolDescription', () => {
       const node: WorkflowNode = {
@@ -1744,66 +1554,6 @@ return { cost: cost.toFixed(2) };`,
       };
 
       const issues = validateThinkTool(node);
-
-      const errors = issues.filter(i => i.severity === 'error');
-      expect(errors).toHaveLength(0);
-    });
-  });
-
-  describe('validateSerpApiTool', () => {
-    it('should not require toolDescription (has built-in description)', () => {
-      const node: WorkflowNode = {
-        id: 'serp1',
-        name: 'Web Search',
-        type: '@n8n/n8n-nodes-langchain.toolSerpapi',
-        position: [0, 0],
-        parameters: {},
-        credentials: {
-          serpApiApi: 'serpapi-credentials'
-        }
-      };
-
-      const issues = validateSerpApiTool(node);
-
-      expect(issues).toHaveLength(0);
-    });
-
-    it('should warn on missing credentials', () => {
-      const node: WorkflowNode = {
-        id: 'serp1',
-        name: 'Search Engine',
-        type: '@n8n/n8n-nodes-langchain.toolSerpapi',
-        position: [0, 0],
-        parameters: {
-          toolDescription: 'Search the web for current information'
-        }
-      };
-
-      const issues = validateSerpApiTool(node);
-
-      expect(issues).toContainEqual(
-        expect.objectContaining({
-          severity: 'warning',
-          message: expect.stringContaining('credentials')
-        })
-      );
-    });
-
-    it('should pass valid SerpApi Tool configuration', () => {
-      const node: WorkflowNode = {
-        id: 'serp1',
-        name: 'Web Search',
-        type: '@n8n/n8n-nodes-langchain.toolSerpapi',
-        position: [0, 0],
-        parameters: {
-          toolDescription: 'Search Google for current web information and news'
-        },
-        credentials: {
-          serpApiApi: 'serpapi-credentials'
-        }
-      };
-
-      const issues = validateSerpApiTool(node);
 
       const errors = issues.filter(i => i.severity === 'error');
       expect(errors).toHaveLength(0);

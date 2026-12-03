@@ -1,7 +1,8 @@
 #!/usr/bin/env npx tsx
 /**
- * Compare src/constants/workflow-settings.ts against the workflowSettings schema n8n ships in
- * its published package, and fail if they disagree.
+ * Compare src/constants/workflow-settings.ts against the workflowSettings schema of the n8n
+ * release the installed packages belong to, and fail if they disagree. The schema comes from
+ * the `n8n` npm package up to 2.x and from the release's git tag for 3.0+ (n8n-source-spec.ts).
  *
  * n8n adds settings properties in most minor releases. Our list trailed by five properties for
  * two months before anyone noticed, and one of them (redactionPolicy) controls whether
@@ -13,7 +14,7 @@
  *   npx tsx scripts/check-settings-drift.ts 2.34.4     # explicit n8n version
  */
 
-import { execSync } from 'child_process';
+import { execFileSync, execSync } from 'child_process';
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { load } from 'js-yaml';
@@ -24,6 +25,7 @@ import {
   type WorkflowSettingProperty,
 } from '../src/constants/workflow-settings';
 import { WRITABLE_NODE_PROPERTIES } from '../src/services/n8n-validation';
+import { fetchSourcePins, fetchSourceSpec, listReleaseTags } from './n8n-source-spec';
 
 const SCHEMA_PATH = 'dist/public-api/v1/openapi.yml';
 const SCHEMA_NAME = 'workflowSettings';
@@ -45,16 +47,32 @@ function resolveVersion(): string {
   return pinned.replace(/^[^0-9]*/, '');
 }
 
+/**
+ * The release's bundled OpenAPI spec: from the `n8n` npm package where it exists (n8n 2.x and
+ * older), otherwise assembled from the release's git tag (n8n 3.0+ is not published to npm).
+ */
 async function fetchSchemaFile(version: string): Promise<string> {
   const url = `https://unpkg.com/n8n@${version}/${SCHEMA_PATH}`;
   const response = await fetch(url);
-  if (!response.ok) {
+  if (response.ok) return response.text();
+  // A 404 for a release that IS on npm means the bundled spec moved, not that the release
+  // is git-only; only the latter falls back to the tag.
+  if (response.status !== 404 || isPublishedOnNpm(version)) {
     throw new Error(
       `Could not fetch ${url} (HTTP ${response.status}). ` +
         'If n8n moved or renamed its bundled OpenAPI spec, update SCHEMA_PATH in this script.'
     );
   }
-  return response.text();
+  console.log(`ℹ️  n8n@${version} is not on npm; reading the spec from its git tag.\n`);
+  return fetchSourceSpec(version);
+}
+
+function isPublishedOnNpm(version: string): boolean {
+  try {
+    return execFileSync('npm', ['view', `n8n@${version}`, 'version'], { encoding: 'utf8' }).trim() === version;
+  } catch {
+    return false;
+  }
 }
 
 function parseVersion(version: string): SettingsVersion {
@@ -321,10 +339,14 @@ interface ReleasePins {
   workflow: string;
 }
 
-/** The exact subpackage pins an n8n release publishes, or null when they cannot be fetched. */
+/**
+ * The exact subpackage pins an n8n release publishes, or null when they cannot be fetched.
+ * Releases not on npm (3.0+) fall back to the package versions at their git tag.
+ */
 async function fetchReleasePins(version: string): Promise<ReleasePins | null> {
   try {
     const response = await fetch(`https://unpkg.com/n8n@${version}/package.json`);
+    if (response.status === 404) return await fetchSourcePins(version);
     if (!response.ok) return null;
     const pkg = (await response.json()) as { dependencies?: Record<string, string> };
     const nodesBase = pkg.dependencies?.['n8n-nodes-base'];
@@ -343,27 +365,35 @@ async function fetchReleasePins(version: string): Promise<ReleasePins | null> {
  * Find the n8n release whose published pins match the installed packages. The n8n-nodes-base
  * pin only names a release on the same train, not the same release - nodes-base@2.36.4 ships
  * in n8n@2.36.7, while n8n@2.36.4 pins nodes-base@2.36.3 - so fetching the schema "at the
- * nodes-base version" can read a neighbouring release's schema. `npm run update:n8n` installs
- * the latest subpackages, so the matching meta-release sits at or near the top of the version
- * list; when none of the newest releases match, the same-number approximation stands and the
- * caller's pin warning surfaces the residual skew.
+ * nodes-base version" can read a neighbouring release's schema. The match sits at or just
+ * above the nodes-base number; when none of the 15 releases from there up match, the
+ * same-number approximation stands and the caller's pin warning surfaces the residual skew.
+ * Releases come from npm (up to 2.x) and from the repository's `n8n@x.y.z` tags (3.0+).
  */
 async function resolveSchemaRelease(
   nodesBase: string,
   entityVersion: string | null
 ): Promise<{ version: string; pins: ReleasePins | null }> {
-  let versions: string[];
+  // npm lists the releases up to 2.x; 3.0+ exist only as git tags. Either source alone is enough.
+  const versions = new Set<string>();
   try {
-    versions = JSON.parse(execSync('npm view n8n versions --json', { encoding: 'utf8' }));
-  } catch {
+    for (const v of JSON.parse(execSync('npm view n8n versions --json', { encoding: 'utf8' }))) versions.add(v);
+  } catch { /* fall through to the tags */ }
+  try {
+    for (const v of listReleaseTags()) versions.add(v);
+  } catch { /* npm list alone */ }
+  if (versions.size === 0) {
     return { version: nodesBase, pins: await fetchReleasePins(nodesBase) };
   }
 
   const floor = parseVersion(nodesBase);
-  const candidates = versions
+  // The matching release is at or just above the nodes-base number (nodes-base 3.4.2 ships in
+  // n8n 3.4.3), so walk upward from it rather than down from the newest release, which can be a
+  // newer minor or major line by now.
+  const candidates = [...versions]
     .filter(candidate => /^\d+\.\d+\.\d+$/.test(candidate))
     .filter(candidate => compareVersions(parseVersion(candidate), floor) >= 0)
-    .reverse()
+    .sort((a, b) => compareVersions(parseVersion(a), parseVersion(b)))
     .slice(0, 15);
 
   let nodesBaseMatch: { version: string; pins: ReleasePins } | null = null;

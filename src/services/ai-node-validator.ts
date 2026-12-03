@@ -666,7 +666,7 @@ export function validateAISpecificNodes(
       issues.push(...nodeIssues);
     }
 
-    // Validate AI tool sub-nodes (13 types)
+    // Validate AI tool sub-nodes (see AI_TOOL_VALIDATORS)
     if (isAIToolSubNode(normalizedType)) {
       const nodeIssues = validateAIToolSubNode(
         node,
