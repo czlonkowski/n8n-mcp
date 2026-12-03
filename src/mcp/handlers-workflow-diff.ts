@@ -823,7 +823,11 @@ export async function handleUpdatePartialWorkflow(
             error: 'Workflow updated successfully but activation failed',
             details: {
               workflowUpdated: true,
-              activationError: activationError instanceof Error ? activationError.message : 'Unknown error'
+              activationError: activationError instanceof Error ? activationError.message : 'Unknown error',
+              // n8n's error body, e.g. a 409 with reason "review_required" and the draft's versionId
+              ...(activationError instanceof N8nApiError && activationError.details !== undefined
+                ? { activationErrorDetails: activationError.details }
+                : {})
             }
           };
         }

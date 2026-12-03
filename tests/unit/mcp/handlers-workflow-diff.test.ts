@@ -2290,6 +2290,34 @@ describe('handlers-workflow-diff', () => {
         });
       });
 
+      it('should keep n8n\'s error body when activation is blocked by a required review', async () => {
+        const testWorkflow = createTestWorkflow({ active: false });
+        mockApiClient.getWorkflow.mockResolvedValue(testWorkflow);
+        mockDiffEngine.applyDiff.mockResolvedValue({
+          success: true,
+          workflow: testWorkflow,
+          operationsApplied: 1,
+          message: 'Success',
+          errors: [],
+          shouldActivate: true,
+        });
+        mockApiClient.updateWorkflow.mockResolvedValue(testWorkflow);
+        const body = { message: 'This version needs an approved review', reason: 'review_required', versionId: 'v-draft-1' };
+        mockApiClient.activateWorkflow = vi.fn().mockRejectedValue(new N8nApiError(body.message, 409, 'API_ERROR', body));
+
+        const result = await handleUpdatePartialWorkflow({
+          id: 'test-workflow-id',
+          operations: [{ type: 'activateWorkflow' }],
+        }, mockRepository);
+
+        expect(result.success).toBe(false);
+        expect(result.details).toEqual({
+          workflowUpdated: true,
+          activationError: body.message,
+          activationErrorDetails: body,
+        });
+      });
+
       it('should handle deactivation failure after successful update', async () => {
         const testWorkflow = createTestWorkflow({ active: true });
         const updatedWorkflow = { ...testWorkflow, active: true };
