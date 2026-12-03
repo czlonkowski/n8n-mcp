@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.105.0] - 2026-12-03
+
+**This is the last n8n-mcp release built against n8n 2.x.** n8n 3.4 is now the stable n8n line, and from the next release the node database and the Public API contract checks target n8n 3.x. n8n 3.0 removes several legacy nodes (for example Function, Cron, Interval and the legacy OpenAI node), so stay on 2.105.x if you build workflows for an n8n 2.x instance and rely on those nodes.
+
+### Changed
+
+- **Updated n8n to 2.50.6, the last n8n 2.x release.** n8n-nodes-base, @n8n/n8n-nodes-langchain and n8n-core 2.49.6 → 2.50.6, n8n-workflow 2.49.4 → 2.50.5. Rebuilt the node database: 3,904 nodes (843 core: 708 from n8n-nodes-base, 135 from @n8n/n8n-nodes-langchain; 3,061 community, 2,587 verified). New core node: OpenAI-compatible Chat Model (`nodes-langchain.lmChatCustomEndpoint`). 27 core nodes have a new default typeVersion, among them Postgres 2.9, MySQL 2.6, Merge 3.3, Form 2.6, Form Trigger 2.7, Wait 1.2 and Mindee 4. `node_versions` has 765 rows (746 before). The community node refresh saved 124 node rows from 62 npm packages and removed none. 3,047 of 3,061 community nodes have an AI summary; 14 come from packages without a README. The database is 83.4 MiB.
+- **Public API contract checked against 2.50.6.** No request or response changes on the endpoints n8n-mcp calls, and no workflow settings drift. `PUT /workflows/{id}`, `activate` and `publish` can answer 409 with `reason: "review_required"` and the draft's `versionId` on instances that require an approved review before publishing; n8n-mcp returns that 409 with its body in `details`. New routes not used by n8n-mcp: `POST /workflows/{id}/run` (manual execution with existing run data), `PUT /agents/{id}`, `/ai-preferences` and two promotion routes. Agent responses gain `parentFolder`.
+- **Official n8n MCP checked against n8n 3.4.3.** All 15 instance MCP tools that `n8n_manage_agents` calls are present. n8n added `discover_skill_source`, `import_skills_from_source`, `list_skill_sources` and `move_agent`, which n8n-mcp does not wrap.
+- **Real-schema property filter test.** n8n 2.50 shows the Postgres option "Treat query parameters in single quotes as text" only below typeVersion 2.9, so the test now renders it at 2.8.
+
 ## [2.104.2] - 2026-11-27
 
 ### Fixed

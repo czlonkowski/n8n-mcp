@@ -120,7 +120,10 @@ describe.skipIf(!dbExists)('PropertyFilter essentials against the real node sche
       .filter(({ node_type }) => JSON.stringify(standard(node_type)).includes('[object Object]'))
       .map(({ node_type }) => node_type);
     expect(broken).toEqual([]);
-    const quoted = child(standard('nodes-base.postgres'), 'options', 'treatQueryParametersInSingleQuotesAsText');
+    // Postgres shows this option only below typeVersion 2.9, so render it at 2.8.
+    const { properties } = load('nodes-base.postgres');
+    const atV28 = PropertyFilter.getEssentials(properties, 'nodes-base.postgres', '2.8');
+    const quoted = child([...atV28.required, ...atV28.common], 'options', 'treatQueryParametersInSingleQuotesAsText');
     expect(quoted?.description).toContain('queryReplacement is set');
   });
 
