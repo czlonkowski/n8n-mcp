@@ -123,7 +123,8 @@ export function createLanguageModelNode(
 }
 
 /**
- * Create HTTP Request Tool node
+ * Create HTTP Request Tool node: the HTTP Request node in an AI Agent's tool slot.
+ * (The legacy @n8n/n8n-nodes-langchain.toolHttpRequest node was removed in n8n 3.0.)
  */
 export function createHTTPRequestToolNode(options: {
   id?: string;
@@ -136,8 +137,8 @@ export function createHTTPRequestToolNode(options: {
   return {
     id: options.id || 'http-tool-1',
     name: options.name || 'HTTP Request Tool',
-    type: '@n8n/n8n-nodes-langchain.toolHttpRequest',
-    typeVersion: 1.1,
+    type: 'n8n-nodes-base.httpRequestTool',
+    typeVersion: 4.2,
     position: options.position || [250, 400],
     parameters: {
       toolDescription: options.toolDescription || '',

@@ -281,8 +281,8 @@ describe('WorkflowDiffEngine - Node Rename Integration Tests', () => {
           {
             id: 'tool-http',
             name: 'Knowledge Base API',
-            type: '@n8n/n8n-nodes-langchain.toolHttpRequest',
-            typeVersion: 1,
+            type: 'n8n-nodes-base.httpRequestTool',
+            typeVersion: 4.2,
             position: [200, 100],
             parameters: { url: 'https://kb.example.com/search' }
           },

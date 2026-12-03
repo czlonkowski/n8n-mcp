@@ -20,12 +20,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Public API contract checked against n8n 3.4.3.** No request or response changes on the endpoints n8n-mcp calls, and no workflow settings drift (19 properties). New routes not used by n8n-mcp: agent publish, unpublish, archive and unarchive, and promotion settings. Promotion scopes were renamed (`promotions:list` → `promotions:readEnvironments`, `promotions:create` → `promotions:manageEnvironments`).
 - **`button` property type removed.** n8n-workflow 3.0 dropped it from `NodePropertyTypes`, and no node uses it, so the type structure reference (`get_node` type docs) lists 23 property types.
 - **Curated `get_node` essentials** no longer list the removed `nodes-base.openAi` and `nodes-base.function`.
+- **AI agents guide** shows the HTTP Request node in the agent's tool slot (`n8n-nodes-base.httpRequestTool` with `$fromAI()`) instead of the removed legacy HTTP Request Tool. The unused canonical example set no longer includes the legacy node.
+- **Update scripts** call `npm view` without a shell.
 
 ### Added
 
 - **Removed-node reporting.** `src/constants/removed-nodes.ts` lists the 37 nodes n8n 3.0 removed (for example Function, Function Item, Item Lists, Cron, Interval, Read/Write Binary File, Read PDF, the legacy OpenAI node, HTTP Request Tool, Zep and Motorhead memory, and the legacy vector store Insert/Load nodes) with the replacement n8n documents.
   - `validate_workflow` and `n8n_validate_workflow` report such a node as an error with code `NODE_REMOVED` and the replacement, instead of "Unknown node type" with similarity guesses. The AI tool variant of a removed node is covered too.
+  - Disabled nodes are checked too: n8n resolves every node's type when it loads a workflow, so a disabled removed node still makes it fail.
   - The error carries no suggestions, so `n8n_autofix_workflow` does not swap the node; the replacements need different parameters.
+  - The AI tool checks for the removed HTTP Request Tool and SerpApi tool nodes are gone, so these nodes get only the `NODE_REMOVED` error and no advice to fix their fields.
   - `get_node` and `validate_node` name the replacement in their "not found" error.
 - **`n8n_delete_workflow` hint for published workflows.** n8n 3.x refuses to delete a published workflow (409, "Cannot delete a published workflow"). The response now includes a `hint` to unpublish it first with `n8n_update_partial_workflow` and the `deactivateWorkflow` operation. n8n-mcp does not unpublish implicitly, because that would take a live workflow offline.
 

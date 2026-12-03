@@ -5,7 +5,7 @@
  * Can be run manually or via GitHub Actions
  */
 
-const { execSync } = require('child_process');
+const { execFileSync, execSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -49,9 +49,9 @@ class N8nDependencyUpdater {
     const anchor = '@n8n/n8n-nodes-langchain';
     const tag = process.env.N8N_DIST_TAG || 'stable';
     try {
-      const version = execSync(`npm view ${anchor}@${tag} version`, { encoding: 'utf8' }).trim();
+      const version = execFileSync('npm', ['view', `${anchor}@${tag}`, 'version'], { encoding: 'utf8' }).trim();
       const deps = JSON.parse(
-        execSync(`npm view ${anchor}@${version} dependencies --json`, { encoding: 'utf8' })
+        execFileSync('npm', ['view', `${anchor}@${version}`, 'dependencies', '--json'], { encoding: 'utf8' })
       );
       console.log(`Resolved ${anchor}@${tag} = ${version}\n`);
       return {
@@ -184,7 +184,7 @@ class N8nDependencyUpdater {
     for (const [name, version] of updated) {
       let peers;
       try {
-        const output = execSync(`npm view ${name}@${version} peerDependencies --json`, {
+        const output = execFileSync('npm', ['view', `${name}@${version}`, 'peerDependencies', '--json'], {
           encoding: 'utf8',
           stdio: ['ignore', 'pipe', 'ignore']
         });

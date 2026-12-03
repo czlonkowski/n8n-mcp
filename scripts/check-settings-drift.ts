@@ -14,7 +14,7 @@
  *   npx tsx scripts/check-settings-drift.ts 2.34.4     # explicit n8n version
  */
 
-import { execSync } from 'child_process';
+import { execFileSync, execSync } from 'child_process';
 import { readFileSync } from 'fs';
 import { dirname, join } from 'path';
 import { load } from 'js-yaml';
@@ -69,7 +69,7 @@ async function fetchSchemaFile(version: string): Promise<string> {
 
 function isPublishedOnNpm(version: string): boolean {
   try {
-    return execSync(`npm view n8n@${version} version`, { encoding: 'utf8' }).trim() === version;
+    return execFileSync('npm', ['view', `n8n@${version}`, 'version'], { encoding: 'utf8' }).trim() === version;
   } catch {
     return false;
   }

@@ -83,4 +83,40 @@ describe.skipIf(!fs.existsSync(dbPath))('REMOVED_NODES against the node database
     const fixes = await new WorkflowAutoFixer(repository).generateFixes(workflow, result);
     expect(fixes.fixes.filter(f => f.node === 'Cron')).toEqual([]);
   });
+
+  // n8n resolves every node's type when it loads a workflow, disabled nodes included.
+  it('reports a removed node that is disabled', async () => {
+    const workflow: any = {
+      name: 'removed-disabled',
+      nodes: [
+        { id: '1', name: 'Manual', type: 'n8n-nodes-base.manualTrigger', typeVersion: 1, position: [0, 0], parameters: {} },
+        { id: '2', name: 'Old Function', type: 'n8n-nodes-base.function', typeVersion: 1, position: [200, 0], parameters: {}, disabled: true },
+      ],
+      connections: { Manual: { main: [[{ node: 'Old Function', type: 'main', index: 0 }]] } },
+    };
+    const result = await new WorkflowValidator(repository, EnhancedConfigValidator).validateWorkflow(workflow);
+    const removed = result.errors.filter(e => e.code === 'NODE_REMOVED');
+    expect(removed.map(e => e.nodeName)).toEqual(['Old Function']);
+    expect(result.valid).toBe(false);
+  });
+
+  it('reports only NODE_REMOVED for a removed AI tool, without field checks for it', async () => {
+    const workflow: any = {
+      name: 'removed-tool',
+      nodes: [
+        { id: '1', name: 'Chat', type: '@n8n/n8n-nodes-langchain.chatTrigger', typeVersion: 1.1, position: [0, 0], parameters: {} },
+        { id: '2', name: 'Agent', type: '@n8n/n8n-nodes-langchain.agent', typeVersion: 1.7, position: [200, 0], parameters: { promptType: 'auto' } },
+        { id: '3', name: 'Model', type: '@n8n/n8n-nodes-langchain.lmChatOpenAi', typeVersion: 1, position: [200, -100], parameters: {} },
+        { id: '4', name: 'Legacy HTTP', type: '@n8n/n8n-nodes-langchain.toolHttpRequest', typeVersion: 1.1, position: [200, 100], parameters: {} },
+      ],
+      connections: {
+        Chat: { main: [[{ node: 'Agent', type: 'main', index: 0 }]] },
+        Model: { ai_languageModel: [[{ node: 'Agent', type: 'ai_languageModel', index: 0 }]] },
+        'Legacy HTTP': { ai_tool: [[{ node: 'Agent', type: 'ai_tool', index: 0 }]] },
+      },
+    };
+    const result = await new WorkflowValidator(repository, EnhancedConfigValidator).validateWorkflow(workflow);
+    const issues = [...result.errors, ...result.warnings].filter(i => i.nodeName === 'Legacy HTTP');
+    expect(issues.map(i => i.code)).toEqual(['NODE_REMOVED']);
+  });
 });
