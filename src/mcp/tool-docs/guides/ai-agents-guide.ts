@@ -533,8 +533,8 @@ if (!result.valid) {
    - Problem: AI Agent has no ai_languageModel connection
    - Fix: Connect a language model before creating AI Agent
 
-2. **MISSING_TOOL_DESCRIPTION** (warning)
-   - Problem: a Code, Workflow or similar tool has no toolDescription
+2. **MISSING_TOOL_DESCRIPTION**
+   - Problem: a tool has no toolDescription. An error on a Code tool; a warning on a Workflow or Vector Store tool
    - Fix: Add a clear description (15+ characters)
 
 3. **STREAMING_WITH_MAIN_OUTPUT**
