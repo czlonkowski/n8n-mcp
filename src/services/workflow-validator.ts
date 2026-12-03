@@ -22,6 +22,7 @@ import { checkNodeGroups } from './node-groups';
 import { ToolVariantGenerator } from './tool-variant-generator';
 import { isDeprecatedNodeVersion, deprecatedNodeMessage, deprecatedNodeReplacementHint } from './deprecated-nodes';
 import { findNativeAlternative } from './code-native-alternatives';
+import { getRemovedNode, removedNodeMessage } from '../constants/removed-nodes';
 const logger = new Logger({ prefix: '[WorkflowValidator]' });
 
 /**
@@ -770,6 +771,19 @@ export class WorkflowValidator {
         }
 
         if (!nodeInfo) {
+          // Removed in n8n 3.0: name the documented replacement instead of guessing
+          // a similar node, and attach no suggestions so autofix leaves it alone.
+          const removed = getRemovedNode(node.type);
+          if (removed) {
+            result.errors.push({
+              type: 'error',
+              nodeId: node.id,
+              nodeName: node.name,
+              message: removedNodeMessage(node.type, removed),
+              code: 'NODE_REMOVED',
+            });
+            continue;
+          }
 
           // Use NodeSimilarityService to find suggestions
           const suggestions = await this.similarityService.findSimilarNodes(node.type, 3);

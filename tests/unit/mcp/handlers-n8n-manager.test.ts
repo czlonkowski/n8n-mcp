@@ -1511,6 +1511,25 @@ describe('handlers-n8n-manager', () => {
       });
     });
 
+    it('should explain how to delete a published workflow (n8n 3.x 409)', async () => {
+      const message = 'Cannot delete a published workflow. Unpublish it before deleting.';
+      mockApiClient.deleteWorkflow.mockRejectedValue(new N8nApiError(message, 409, 'API_ERROR', { message }));
+
+      const result = await handlers.handleDeleteWorkflow({ id: 'wf-1' });
+
+      expect(result.success).toBe(false);
+      expect(result.code).toBe('API_ERROR');
+      expect(result.hint).toContain('deactivateWorkflow');
+    });
+
+    it('should not add the unpublish hint to other conflicts', async () => {
+      mockApiClient.deleteWorkflow.mockRejectedValue(new N8nApiError('Workflow is locked', 409, 'API_ERROR'));
+
+      const result = await handlers.handleDeleteWorkflow({ id: 'wf-1' });
+
+      expect(result.hint).toBeUndefined();
+    });
+
     it('should handle generic errors', async () => {
       const genericError = new Error('Database connection failed');
       mockApiClient.deleteWorkflow.mockRejectedValue(genericError);

@@ -11,10 +11,9 @@ import { isTypeStructure } from '@/types/type-structures';
 import type { NodePropertyTypes } from 'n8n-workflow';
 
 describe('TYPE_STRUCTURES', () => {
-	// All 24 NodePropertyTypes from n8n-workflow
+	// All 23 NodePropertyTypes from n8n-workflow (3.0 removed 'button')
 	const ALL_PROPERTY_TYPES: NodePropertyTypes[] = [
 		'boolean',
-		'button',
 		'collection',
 		'color',
 		'dateTime',
@@ -40,16 +39,16 @@ describe('TYPE_STRUCTURES', () => {
 	];
 
 	describe('Completeness', () => {
-		it('should define all 24 NodePropertyTypes', () => {
+		it('should define all 23 NodePropertyTypes', () => {
 			const definedTypes = Object.keys(TYPE_STRUCTURES);
-			expect(definedTypes).toHaveLength(24);
+			expect(definedTypes).toHaveLength(23);
 
 			for (const type of ALL_PROPERTY_TYPES) {
 				expect(TYPE_STRUCTURES).toHaveProperty(type);
 			}
 		});
 
-		it('should not have extra types beyond the 24 standard types', () => {
+		it('should not have extra types beyond the 23 standard types', () => {
 			const definedTypes = Object.keys(TYPE_STRUCTURES);
 			const extraTypes = definedTypes.filter((type) => !ALL_PROPERTY_TYPES.includes(type as NodePropertyTypes));
 
@@ -240,11 +239,6 @@ describe('TYPE_STRUCTURES', () => {
 		describe('UI Types', () => {
 			it('should define hidden as special type', () => {
 				const structure = TYPE_STRUCTURES.hidden;
-				expect(structure.type).toBe('special');
-			});
-
-			it('should define button as special type', () => {
-				const structure = TYPE_STRUCTURES.button;
 				expect(structure.type).toBe('special');
 			});
 

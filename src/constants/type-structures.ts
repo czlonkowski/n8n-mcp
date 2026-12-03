@@ -15,7 +15,7 @@ import type { NodePropertyTypes } from 'n8n-workflow';
 import type { TypeStructure } from '../types/type-structures';
 
 /**
- * Complete type structure definitions for all 24 NodePropertyTypes
+ * Complete type structure definitions for all 23 NodePropertyTypes
  *
  * Each entry defines:
  * - type: Category (primitive/object/collection/special)
@@ -537,22 +537,6 @@ export const TYPE_STRUCTURES: Record<NodePropertyTypes, TypeStructure> = {
 			'Not rendered in UI',
 			'Can store metadata or computed values',
 			'Often used for version tracking',
-		],
-	},
-
-	button: {
-		type: 'special',
-		jsType: 'string',
-		description: 'Clickable button that triggers an action',
-		example: '',
-		validation: {
-			allowEmpty: true,
-			allowExpressions: false,
-		},
-		notes: [
-			'Triggers action when clicked',
-			'Does not store a value',
-			'Action defined in routing property',
 		],
 	},
 

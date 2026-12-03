@@ -21,18 +21,7 @@ describe('deprecated node detection', () => {
   describe('NodeParser.deprecatedVersions', () => {
     const parser = new NodeParser();
 
-    it.each([
-      ['n8n-nodes-base/dist/nodes/Function/Function.node.js', 'Function', 'n8n-nodes-base', 'nodes-base.function'],
-      ['n8n-nodes-base/dist/nodes/FunctionItem/FunctionItem.node.js', 'FunctionItem', 'n8n-nodes-base', 'nodes-base.functionItem'],
-      ['@n8n/n8n-nodes-langchain/dist/nodes/code/Code.node.js', 'Code', '@n8n/n8n-nodes-langchain', 'nodes-langchain.code'],
-    ])('flags %s from the installed package', (modulePath, exportName, packageName, nodeType) => {
-      const parsed = parser.parse(loadNodeClass(modulePath, exportName), packageName);
-
-      expect(parsed.nodeType).toBe(nodeType);
-      expect(parsed.deprecatedVersions).toEqual(['*']);
-    });
-
-    it('does not flag the Code node that replaces Function', () => {
+    it('does not flag a current node from the installed package', () => {
       const parsed = parser.parse(
         loadNodeClass('n8n-nodes-base/dist/nodes/Code/Code.node.js', 'Code'),
         'n8n-nodes-base'
