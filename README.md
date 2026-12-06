@@ -55,6 +55,14 @@ The documentation and validation tools work without an n8n connection, against a
 - **Template library** - 2,352 workflow templates with 99.96% AI metadata coverage
 - **Community nodes** - Search verified community integrations with `source` filter
 
+## n8n Version and Edition Compatibility
+
+The n8n version badge identifies the upstream n8n node-package release used for the bundled catalog. For the exact dependency versions of a particular n8n-mcp release, check its `package.json`.
+
+The catalog is built from the same public n8n node packages used by n8n Cloud and self-hosted Community Edition, together with separately indexed community nodes. It is not a separate Cloud-only catalog, and there is no Cloud-versus-Community node-schema matrix. Instance capabilities still depend on the n8n version, edition, license, enabled features, and API permissions.
+
+Keep n8n-MCP updated to receive security and validation fixes, including when your n8n instance is older. Before deploying a workflow, verify that its node versions and operations are available on the target instance. `get_node` with `mode: "versions"` shows the node versions known to the bundled database; the target instance remains the source of truth for what it can execute. Workflow-management tools use the n8n Public API and have their own minimum-version and permission requirements, while newer integrations can require additional n8n features.
+
 ## Support This Project
 
 <div align="center">
