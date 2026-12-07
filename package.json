@@ -157,7 +157,7 @@
     "@types/ws": "^8.18.2",
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/ui": "^5.1.2",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "axios-mock-adapter": "^2.1.0",
     "fast-check": "^4.11.0",
     "fishery": "^2.3.1",
@@ -168,7 +168,7 @@
     "secretlint": "13.1.0",
     "ts-node": "^10.9.2",
     "typescript": "^5.8.3",
-    "vite": "^8.4.0",
+    "vite": "^8.4.1",
     "vitest": "^5.1.2"
   },
   "dependencies": {
