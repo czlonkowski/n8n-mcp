@@ -143,6 +143,7 @@ export const LLM_PROVIDER_PRESETS: Record<string, LLMProviderPreset> = {
     defaultModel: 'MiniMax-M3.1-Flash',
     models: {
       'MiniMax-M3.1-Flash': { thinking: ['adaptive'] },
+      'MiniMax-M4': { thinking: ['adaptive'] },
       'MiniMax-M3': { thinking: ['adaptive', 'disabled'] },
     },
     // Omit local-server thinking controls and use the API's adaptive default.

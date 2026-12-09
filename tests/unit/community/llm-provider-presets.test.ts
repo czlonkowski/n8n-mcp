@@ -15,8 +15,9 @@ describe('LLM provider presets', () => {
   it('defaults to Flash and offers only the current models in order', () => {
     expect(preset.defaultRegion).toBe('global');
     expect(preset.defaultModel).toBe('MiniMax-M3.1-Flash');
-    expect(Object.keys(preset.models)).toEqual(['MiniMax-M3.1-Flash', 'MiniMax-M3']);
+    expect(Object.keys(preset.models)).toEqual(['MiniMax-M3.1-Flash', 'MiniMax-M4', 'MiniMax-M3']);
     expect(preset.models['MiniMax-M3.1-Flash'].thinking).toEqual(['adaptive']);
+    expect(preset.models['MiniMax-M4'].thinking).toEqual(['adaptive']);
     expect(preset.models['MiniMax-M3'].thinking).toEqual(['adaptive', 'disabled']);
     expect(preset.sendThinkingKwargs).toBe(false);
     expect(preset.apiKeyEnvVars).toContain('MINIMAX_API_KEY');
@@ -119,7 +120,7 @@ describe('documentation generator HTTP requests', () => {
     });
   });
 
-  it.each(['MiniMax-M3', 'MiniMax-M2.7', 'custom-saved-model'])(
+  it.each(['MiniMax-M4', 'MiniMax-M3', 'MiniMax-M2.7', 'custom-saved-model'])(
     'preserves explicit model %s and endpoint/key overrides', async (model) => {
       vi.stubEnv('N8N_MCP_LLM_PROVIDER', 'minimax');
       vi.stubEnv('N8N_MCP_LLM_MODEL', model);
