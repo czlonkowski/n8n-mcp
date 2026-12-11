@@ -178,9 +178,9 @@
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
     "express-rate-limit": "^7.1.5",
-    "form-data": "^4.0.6",
+    "form-data": "^4.0.7",
     "ipaddr.js": "^1.9.1",
-    "lru-cache": "^11.2.1",
+    "lru-cache": "^11.5.4",
     "n8n-core": "3.5.5",
     "n8n-nodes-base": "3.5.5",
     "n8n-workflow": "3.5.3",
@@ -192,8 +192,8 @@
     "zod": "3.25.76"
   },
   "optionalDependencies": {
-    "@rollup/rollup-darwin-arm64": "^4.68.8",
-    "@rollup/rollup-linux-x64-gnu": "^4.68.8",
+    "@rollup/rollup-darwin-arm64": "^4.70.1",
+    "@rollup/rollup-linux-x64-gnu": "^4.70.1",
     "better-sqlite3": "^11.10.0"
   },
   "overrides": {
