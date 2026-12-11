@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.107.0] - 2026-12-11
+
+The node database now matches n8n 3.5, which replaced 3.4 as the stable n8n line on 2026-12-10.
+
+### Fixed
+
+- **Workflows that use the newest Webhook and Form Trigger versions no longer fail validation.** n8n 3.5 added Webhook 2.3 and Form Trigger 2.8 and made them the defaults. With the 3.4 database, `validate_workflow` and `n8n_validate_workflow` rejected these versions with "typeVersion 2.3 exceeds maximum supported version 2.2" (2.8 and 2.7 for Form Trigger), so workflows built on an n8n 3.5 instance failed validation.
+
+### Changed
+
+- **Updated n8n to 3.5.** n8n-nodes-base and n8n-core 3.4.2 → 3.5.5, @n8n/n8n-nodes-langchain 3.4.2 → 3.5.6, n8n-workflow 3.4.1 → 3.5.3 (the packages n8n 3.5.6, the current stable release, ships). Rebuilt the node database: 4,104 nodes (810 core: 695 from n8n-nodes-base, 115 from @n8n/n8n-nodes-langchain; 3,294 community, 2,808 verified). `node_versions` has 738 rows (735 before). The database is 86.9 MiB.
+  - New core node: Custom Model Endpoint (`@n8n/n8n-nodes-langchain.customModelEndpoint`), which sends Chat Completions requests to a custom model endpoint.
+  - Default typeVersions: Webhook 2.3 (was 2.2), Form Trigger 2.8 (was 2.7).
+  - Node parameter changes: MySQL table operations have a `database` parameter; Postgres has List Schemas and List Tables operations; the OpenAI Chat Model has a new default model; option lists changed in Google Gemini, Telegram, WhatsApp, Send Email, Google Chat and Form.
+  - n8n 3.5 removed no nodes, so the removed-node table is unchanged.
+  - The community node refresh saved 141 node rows from 62 npm packages and removed none; 3,277 of 3,294 community nodes have an AI summary.
+- **Public API contract checked against n8n 3.5.6.** No request or response changes on the endpoints n8n-mcp calls, and no workflow settings drift (19 properties). New routes not used by n8n-mcp: agent versions, agent run, stop and executions, instance execution limits, and promotion reviews. The agent model provider table and the official MCP tool set are unchanged.
+
 ## [2.106.0] - 2026-12-03
 
 **First release built against n8n 3.x.** The node database now matches n8n 3.4, the stable n8n line. n8n 3.0 removed 37 legacy nodes; workflows that still use them are now reported with n8n's documented replacement. If you build workflows for an n8n 2.x instance, stay on 2.105.x.

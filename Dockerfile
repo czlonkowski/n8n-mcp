@@ -40,7 +40,7 @@ RUN --mount=type=cache,target=/root/.npm \
     echo '{"overrides":{"isolated-vm":"npm:empty-npm-package@1.0.0"}}' > package.json && \
     npm install --no-save typescript@^5.8.3 @types/node@^22.15.30 @types/express@^5.0.3 \
         @modelcontextprotocol/sdk@1.32.2 dotenv@^16.5.0 express@^5.1.0 axios@^1.21.1 \
-        n8n-workflow@3.4.1 uuid@^11.1.1 @types/uuid@^10.0.0 \
+        n8n-workflow@3.5.3 uuid@^11.1.1 @types/uuid@^10.0.0 \
         openai@^4.77.0 zod@3.25.76 lru-cache@^11.2.1 \
         undici@^6.29.0 acorn@^8.16.0
 
