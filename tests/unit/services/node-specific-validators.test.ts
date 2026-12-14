@@ -3803,7 +3803,9 @@ return [{"json": {"result": result}}]
       it('should not produce a missing-require warning when require("crypto") or require("node:crypto") is already present', () => {
         for (const jsCode of [
           'const crypto = require("crypto"); const hash = crypto.createHash("sha256").update("x").digest("hex"); return [{json: {hash}}];',
-          'const crypto = require("node:crypto"); const hash = crypto.createHash("sha256").update("x").digest("hex"); return [{json: {hash}}];'
+          'const crypto = require("node:crypto"); const hash = crypto.createHash("sha256").update("x").digest("hex"); return [{json: {hash}}];',
+          'const crypto = require(/* built-in */ "crypto" /* end */); const hash = crypto.createHash("sha256").update("x").digest("hex"); return [{json: {hash}}];',
+          'const out = `${require("crypto").createHash("sha256").update("x").digest("hex")}`; const extra = crypto.createHash("sha256").update(out).digest("hex"); return [{json: {extra}}];'
         ]) {
           context.errors = [];
           context.warnings = [];
@@ -3835,11 +3837,12 @@ return [{"json": {"result": result}}]
         }
       });
 
-      it('should not treat require("crypto") inside comments or strings as an actual crypto import', () => {
+      it('should not treat require("crypto") inside comments, strings, or regex literals as an actual crypto import', () => {
         for (const jsCode of [
           '// const crypto = require("crypto");\nconst hash = crypto.createHash("sha256").update("x").digest("hex"); return [{json: {hash}}];',
           '/* require("crypto") */\nconst hash = crypto.createHash("sha256").update("x").digest("hex"); return [{json: {hash}}];',
-          'const note = "const crypto = require(\'crypto\')"; const hash = crypto.createHash("sha256").update(note).digest("hex"); return [{json: {hash}}];'
+          'const note = "const crypto = require(\'crypto\')"; const hash = crypto.createHash("sha256").update(note).digest("hex"); return [{json: {hash}}];',
+          'const re = /require(\'crypto\')/; const hash = crypto.createHash("sha256").update(String(re)).digest("hex"); return [{json: {hash}}];'
         ]) {
           context.warnings = [];
           context.config = { language: 'javaScript', jsCode };

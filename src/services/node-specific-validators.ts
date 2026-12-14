@@ -3161,7 +3161,7 @@ export class NodeSpecificValidators {
     const hasCryptoRequire =
       hasCryptoUsage &&
       language === 'javaScript' &&
-      this.hasStaticCryptoRequire(code);
+      this.hasStaticCryptoRequire(code, securityView);
 
     if (hasCryptoUsage && !hasCryptoRequire && language === 'javaScript') {
       const nativeCryptoNodePattern =
@@ -3219,15 +3219,24 @@ export class NodeSpecificValidators {
   }
 
   /**
-   * True when JavaScript code contains a real (non-comment, non-string)
-   * `require('crypto')` or `require('node:crypto')` call.
+   * True when JavaScript code contains a real (non-comment, non-string,
+   * non-regex) static `require('crypto')` or `require('node:crypto')` call,
+   * including inside template literal `${...}` interpolations or with inline
+   * comments. Reuses `securityView` (index-aligned with `code`) so comments,
+   * regex literals, and outer strings are already blanked out.
    */
-  private static hasStaticCryptoRequire(code: string): boolean {
-    const token =
-      /\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`|((?<![.\w$])require\s*\(\s*['"`](?:node:)?crypto['"`]\s*\))/g;
+  private static hasStaticCryptoRequire(code: string, securityView: string): boolean {
+    const requireCall = /(?<![.\w$])require\s*\(\s*(['"`])\s*\)/g;
     let match: RegExpExecArray | null;
-    while ((match = token.exec(code)) !== null) {
-      if (match[1]) return true;
+    while ((match = requireCall.exec(securityView)) !== null) {
+      const quote = match[1];
+      const quoteIndex = match.index + match[0].indexOf(quote);
+      if (
+        code.startsWith(`${quote}crypto${quote}`, quoteIndex) ||
+        code.startsWith(`${quote}node:crypto${quote}`, quoteIndex)
+      ) {
+        return true;
+      }
     }
     return false;
   }
