@@ -3154,13 +3154,32 @@ export class NodeSpecificValidators {
       }
     }
     
-    // Check for crypto usage without require
-    if ((code.includes('crypto.') || code.includes('randomBytes') || code.includes('randomUUID')) && 
-        !code.includes('require') && language === 'javaScript') {
+    // Check for crypto usage without require('crypto')
+    const hasCryptoUsage =
+      securityView.includes('crypto.') ||
+      /\b(?:randomBytes|randomUUID)\b/.test(securityView);
+    const hasCryptoRequire =
+      hasCryptoUsage &&
+      language === 'javaScript' &&
+      this.hasStaticCryptoRequire(code, securityView);
+
+    if (hasCryptoUsage && !hasCryptoRequire && language === 'javaScript') {
+      const nativeCryptoNodePattern =
+        /\b(?:createHash|createHmac|createSign|randomBytes|randomUUID|randomInt)\b|\bcrypto\s*\.\s*sign\s*\(/;
+      const advancedCryptoPattern =
+        /\b(?:createCipheriv|createDecipheriv|createCipher|createDecipher|publicEncrypt|privateDecrypt|privateEncrypt|publicDecrypt|createVerify|pbkdf2|pbkdf2Sync|scrypt|scryptSync|hkdf|hkdfSync|timingSafeEqual|X509Certificate|createPublicKey|createPrivateKey|createSecretKey|generateKey|generateKeySync|generateKeyPair|generateKeyPairSync|createDiffieHellman|createECDH|diffieHellman|getCiphers|getHashes|getCurves|setEngine|setFips|getFips|secureHeapUsed|subtle)\b|\bcrypto\s*\.\s*verify\s*\(|\b[a-zA-Z0-9_$]*(?:jwt|jws|jwk|jwks)[a-zA-Z0-9_$]*\b/i;
+
+      const usesNativeCryptoOp = nativeCryptoNodePattern.test(securityView);
+      const usesAdvancedCryptoOp = advancedCryptoPattern.test(securityView);
+
+      const suggestion = usesNativeCryptoOp && !usesAdvancedCryptoOp
+        ? 'Prefer the built-in Crypto node (nodes-base.crypto) for Hash, HMAC, Sign, and Random/UUID generation — it works without env allowlisting. If you must use a Code node, add: const crypto = require("crypto"); at the beginning (note: require("crypto") depends on n8n instance env config such as N8N_RUNNERS_ALLOWED_BUILT_IN_MODULES or legacy NODE_FUNCTION_ALLOW_BUILTIN).'
+        : 'Add: const crypto = require("crypto"); at the beginning (note: require("crypto") depends on n8n instance env config such as N8N_RUNNERS_ALLOWED_BUILT_IN_MODULES or legacy NODE_FUNCTION_ALLOW_BUILTIN).';
+
       warnings.push({
         type: 'invalid_value',
         message: 'Using crypto without require statement',
-        suggestion: 'Add: const crypto = require("crypto"); at the beginning (ignore editor warnings)'
+        suggestion
       });
     }
     
@@ -3195,6 +3214,29 @@ export class NodeSpecificValidators {
       if (match[0] === ';' || match[0] === '\n') inImport = false;
       else if (match[0] === 'import') inImport = true;
       else if (inImport) return true;
+    }
+    return false;
+  }
+
+  /**
+   * True when JavaScript code contains a real (non-comment, non-string,
+   * non-regex) static `require('crypto')` or `require('node:crypto')` call,
+   * including inside template literal `${...}` interpolations or with inline
+   * comments. Reuses `securityView` (index-aligned with `code`) so comments,
+   * regex literals, and outer strings are already blanked out.
+   */
+  private static hasStaticCryptoRequire(code: string, securityView: string): boolean {
+    const requireCall = /(?<![.\w$])require\s*\(\s*(['"`])\s*\)/g;
+    let match: RegExpExecArray | null;
+    while ((match = requireCall.exec(securityView)) !== null) {
+      const quote = match[1];
+      const quoteIndex = match.index + match[0].indexOf(quote);
+      if (
+        code.startsWith(`${quote}crypto${quote}`, quoteIndex) ||
+        code.startsWith(`${quote}node:crypto${quote}`, quoteIndex)
+      ) {
+        return true;
+      }
     }
     return false;
   }
