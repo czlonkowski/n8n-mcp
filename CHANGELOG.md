@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.108.0] - 2026-12-16
+
+The node database now matches n8n 3.6, which replaced 3.5 as the stable n8n line.
+
+### Fixed
+
+- **Workflows that use the newest Wait, MySQL and Nextcloud versions no longer fail validation.** n8n 3.6 added Wait 1.3, MySQL 2.7 and Nextcloud 1.2, and made MySQL 2.7 the default. With the 3.5 database, `validate_workflow` and `n8n_validate_workflow` rejected these versions with "typeVersion exceeds maximum supported version", so workflows built on an n8n 3.6 instance failed validation.
+
+### Changed
+
+- **Updated n8n to 3.6.** n8n-nodes-base 3.5.5 → 3.6.4, n8n-core 3.5.5 → 3.6.5, @n8n/n8n-nodes-langchain 3.5.6 → 3.6.5, n8n-workflow 3.5.3 → 3.6.2 (the packages n8n 3.6.5, the current stable release, ships). Rebuilt the node database: 4,213 nodes (810 core: 695 from n8n-nodes-base, 115 from @n8n/n8n-nodes-langchain; 3,403 community, 2,911 verified). `node_versions` has 741 rows (738 before). The database is 82.9 MiB.
+  - Wait 1.3 hides the authentication headers it consumed when a resume webhook arrives.
+  - MySQL 2.7 maps columns for insert, update and upsert with a `columns` resource mapper, replacing the earlier column fields, and adds a "Load Rows With LOAD DATA" option.
+  - Nextcloud 1.2 adds file content, folder and conflict parameters.
+  - n8n 3.6 added and removed no core nodes, so the removed-node table is unchanged.
+  - The community node refresh saved 3,047 verified nodes and 123 node rows from 59 npm packages and removed none; 3,389 of 3,403 community nodes have an AI summary.
+- **Public API contract checked against n8n 3.6.5.** No request or response changes on the endpoints n8n-mcp calls, and no workflow settings drift (19 properties). New routes not used by n8n-mcp: skills, execution limit policies and per-project execution limits, and a promotion check. `GET /workflows` accepts an `isArchived` filter. `POST /workflows/{id}/run` is deprecated and no longer listed in the spec; n8n-mcp does not call it. The agent model provider tables and the official MCP agent tools are unchanged.
+
 ## [2.107.0] - 2026-12-11
 
 The node database now matches n8n 3.5, which replaced 3.4 as the stable n8n line on 2026-12-10.
