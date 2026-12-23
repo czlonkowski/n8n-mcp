@@ -8,11 +8,13 @@ Whoever has access to the MCP session effectively has the same privileges as the
 
 | Environment Variable | Purpose | Example |
 |---|---|---|
-| `AUTH_TOKEN` | Required for HTTP mode. Use a strong random value (min 32 chars). | `openssl rand -base64 32` |
+| `AUTH_TOKEN` | Required for HTTP mode. Use a strong random value (min 32 chars). The server refuses to start with an example token from the documentation. | `openssl rand -base64 32` |
 | `AUTH_TOKEN_FILE` | Path to a file holding the token, used instead of `AUTH_TOKEN` so the value stays out of the process environment (for example a Docker secret). | `/run/secrets/mcp_token` |
 | `AUTH_RATE_LIMIT_MAX` / `AUTH_RATE_LIMIT_WINDOW` | Failed authentication attempts allowed per IP, and the window in milliseconds. Defaults: 20 per 900000 (15 minutes). | `10` / `900000` |
 | `TRUST_PROXY` | Number of reverse-proxy hops to trust for the client IP. Set it when n8n-mcp runs behind a proxy, otherwise the rate limit counts every client as the proxy's address. Do not set it without a proxy, or clients can choose their own IP with `X-Forwarded-For`. | `1` |
 | `CORS_ORIGIN` | Origin allowed to call the HTTP endpoint from a browser. Defaults to `*`. | `https://your-client.example` |
+| `N8N_MCP_ALLOWED_HOSTS` | Comma-separated `Host` header values the HTTP server accepts; other requests get 403. A value without a port matches any port. `/health` is exempt. Not checked by default. Behind a reverse proxy, list the host the proxy forwards. | `localhost,127.0.0.1` |
+| `N8N_MCP_ALLOWED_ORIGINS` | Comma-separated browser origins the HTTP server accepts; other requests with an `Origin` header get 403. Not checked by default. | `https://your-client.example` |
 | `N8N_MCP_MAX_SESSIONS` / `SESSION_TIMEOUT_MINUTES` | Cap on concurrent MCP sessions (default 100; new sessions are refused at the cap) and idle timeout in minutes (default 30). Lower them to limit memory use per process. | `20` / `15` |
 | `DISABLED_TOOLS` | Comma-separated list of MCP tools to disable. | `n8n_create_workflow,n8n_test_workflow` |
 | `DISABLE_ENTERPRISE_TOOLS` | Set to `true` to remove the tools that need a paid n8n license feature (currently `n8n_manage_variables`), for instances on the free Community edition. Combines with `DISABLED_TOOLS`. | `true` |

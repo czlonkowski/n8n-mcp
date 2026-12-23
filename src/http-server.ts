@@ -20,6 +20,7 @@ import { AuthManager, buildBearerChallenge } from './utils/auth';
 import { PROJECT_VERSION } from './utils/version';
 import { isN8nApiConfigured } from './config/n8n-api';
 import dotenv from 'dotenv';
+import { createHostOriginGuard, isPlaceholderAuthToken, PLACEHOLDER_AUTH_TOKEN_MESSAGE } from './utils/http-hardening';
 import { readFileSync } from 'fs';
 import { getStartupBaseUrl, formatEndpointUrls, detectBaseUrl } from './utils/url-detector';
 import { SERVER_INSTRUCTIONS } from './mcp/native-first';
@@ -40,9 +41,6 @@ interface MCPToolResponse {
 
 let expressServer: any;
 let authToken: string | null = null;
-
-// Placeholder token shipped in the deployment templates.
-const DEFAULT_AUTH_TOKEN = 'REPLACE_THIS_AUTH_TOKEN_32_CHARS_MIN_abcdefgh';
 
 // Largest accepted POST /mcp body, matching the default server's JSON parser limit.
 const MAX_BODY_BYTES = 10 * 1024 * 1024;
@@ -97,27 +95,11 @@ function validateEnvironment() {
     console.warn('WARNING: AUTH_TOKEN should be at least 32 characters for security');
   }
   
-  // Check for default token and show prominent warnings
-  if (authToken === DEFAULT_AUTH_TOKEN) {
-    // SECURITY (GHSA-7mg3-m9wx-m555): refuse the shipped placeholder token in production.
-    if (process.env.NODE_ENV === 'production') {
-      const message = 'CRITICAL SECURITY ERROR: Cannot start in production with default AUTH_TOKEN. Generate secure token: openssl rand -base64 32';
-      logger.error(message);
-      console.error(message);
-      console.error('Set NODE_ENV to development for testing, or update AUTH_TOKEN for production');
-      process.exit(1);
-    }
-
-    logger.warn('⚠️ SECURITY WARNING: Using default AUTH_TOKEN - CHANGE IMMEDIATELY!');
-    logger.warn('Generate secure token with: openssl rand -base64 32');
-    
-    // Only show console warnings in HTTP mode
-    if (process.env.MCP_MODE === 'http') {
-      console.warn('\n⚠️  SECURITY WARNING ⚠️');
-      console.warn('Using default AUTH_TOKEN - CHANGE IMMEDIATELY!');
-      console.warn('Generate secure token: openssl rand -base64 32');
-      console.warn('Update via Railway dashboard environment variables\n');
-    }
+  // SECURITY (GHSA-c7r7-v66x-x6vv): refuse placeholder tokens in every environment.
+  if (isPlaceholderAuthToken(authToken)) {
+    logger.error(PLACEHOLDER_AUTH_TOKEN_MESSAGE);
+    console.error(PLACEHOLDER_AUTH_TOKEN_MESSAGE);
+    process.exit(1);
   }
 }
 
@@ -178,6 +160,8 @@ export async function startFixedHTTPServer() {
     next();
   });
   
+  app.use(createHostOriginGuard());
+
   // CORS configuration
   app.use((req, res, next) => {
     const allowedOrigin = process.env.CORS_ORIGIN || '*';
@@ -614,16 +598,6 @@ export async function startFixedHTTPServer() {
     console.log(`Health check: ${endpoints.health}`);
     console.log(`MCP endpoint: ${endpoints.mcp}`);
     console.log('\nPress Ctrl+C to stop the server');
-    
-    // Start periodic warning timer if using default token
-    if (authToken === DEFAULT_AUTH_TOKEN) {
-      setInterval(() => {
-        logger.warn('⚠️ Still using default AUTH_TOKEN - security risk!');
-        if (process.env.MCP_MODE === 'http') {
-          console.warn('⚠️ REMINDER: Still using default AUTH_TOKEN - please change it!');
-        }
-      }, 300000); // Every 5 minutes
-    }
     
     if (process.env.BASE_URL || process.env.PUBLIC_URL) {
       console.log(`\nPublic URL configured: ${baseUrl}`);

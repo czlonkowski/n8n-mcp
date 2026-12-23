@@ -932,6 +932,38 @@ export class WorkflowSanitizer {
     return 'none';
   }
 
+  /**
+   * SECURITY (GHSA-mmm5-qghf-m398): whether a key in free text names a secret.
+   * Unlike classifyKey, hosts and databases are not secrets here, and
+   * `x-...-key` headers, signatures and unsegmented lower-case names are.
+   */
+  static isSecretKeyName(key: string): boolean {
+    if (key.length > this.MAX_KEY_LENGTH) return true;
+    const words = this.keyWords(key);
+    const last = words[words.length - 1];
+    const joined = words.join('');
+    if (last === undefined || (last === 'id' && !joined.endsWith('sessionid')) || this.COUNT_WORDS.has(last) || this.URL_KEY_WORDS.has(last)) {
+      return false;
+    }
+    return (
+      last === 'auth' ||
+      last === 'pass' ||
+      last === 'sid' ||
+      last === 'sig' ||
+      last === 'signature' ||
+      (last === 'key' && words[0] === 'x') ||
+      this.SECRET_KEYS.has(joined) ||
+      words.some((word) => this.SECRET_KEY_WORDS.has(word)) ||
+      this.SECRET_KEY_COMPOUNDS.some((compound) => joined.includes(compound)) ||
+      /(?:password|passwd|pwd|passphrase|secret|token|sessionid)$/.test(joined)
+    );
+  }
+
+  /** Whether a `{ name, value }` parameter name in free text names a secret. */
+  static isSecretParamName(name: string): boolean {
+    return this.isSecretKeyName(name) || this.classifyParamName(name) === 'secret';
+  }
+
   /** Words of a key: camelCase, snake_case and kebab-case are split. */
   private static keyWords(key: string): string[] {
     return key

@@ -6,6 +6,7 @@
  */
 
 import { logger } from '../utils/logger';
+import { redactKeyedSecrets } from './keyed-secret-redaction';
 
 /**
  * Core error message sanitization with security-focused patterns
@@ -13,12 +14,13 @@ import { logger } from '../utils/logger';
  * Sanitization order (critical for preventing leakage):
  * 1. Early truncation (ReDoS prevention)
  * 2. Stack trace limitation
- * 3. URLs (most encompassing) - fully redact
- * 4. Specific credentials (AWS, GitHub, JWT, Bearer)
- * 5. Emails (after URLs)
- * 6. Long keys and tokens
- * 7. Generic credential patterns
- * 8. Final truncation
+ * 3. Values assigned to secret-named keys
+ * 4. URLs (most encompassing) - fully redact
+ * 5. Specific credentials (AWS, GitHub, JWT, Bearer)
+ * 6. Emails (after URLs)
+ * 7. Long keys and tokens
+ * 8. Generic credential patterns
+ * 9. Final truncation
  *
  * @param errorMessage - Raw error message to sanitize
  * @returns Sanitized error message safe for telemetry
@@ -37,8 +39,13 @@ export function sanitizeErrorMessageCore(errorMessage: string): string {
 
     // Sanitize sensitive data in correct order to prevent leakage
 
-    // 1. URLs first (most encompassing) - fully redact to prevent path leakage
-    sanitized = sanitized.replace(/https?:\/\/\S+/gi, '[URL]');
+    // SECURITY (GHSA-mmm5-qghf-m398): keyed values and URLs with user info.
+    sanitized = redactKeyedSecrets(sanitized);
+
+    // 1. URLs (most encompassing) - fully redact to prevent path leakage
+    sanitized = sanitized
+      .replace(/https?:\/\/\S+/gi, '[URL]')
+      .replace(/\b[a-z][a-z0-9+.-]{1,20}:\/\/[^\s@]*@\S*/gi, '[URL]');
 
     // 2. Specific credential patterns (before generic patterns)
     sanitized = sanitized

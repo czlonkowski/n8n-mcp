@@ -208,11 +208,11 @@ docker ps -a | grep n8n-mcp | grep Exited | awk '{print $1}' | xargs -r docker r
 **Solution:** Use moderate security mode for local development
 
 ```bash
-# For Docker run
+# For Docker run (generate a token first: export AUTH_TOKEN=$(openssl rand -hex 32))
 docker run -d \
   --name n8n-mcp \
   -e MCP_MODE=http \
-  -e AUTH_TOKEN=your-token \
+  -e AUTH_TOKEN="$AUTH_TOKEN" \
   -e WEBHOOK_SECURITY_MODE=moderate \
   -p 3000:3000 \
   ghcr.io/czlonkowski/n8n-mcp:latest
@@ -320,11 +320,11 @@ ipconfig | findstr IPv4
 Deploy n8n-mcp as HTTP server to avoid stdio/Docker issues:
 
 ```bash
-# Start HTTP server
+# Start HTTP server (generate a token first: export AUTH_TOKEN=$(openssl rand -hex 32))
 docker run -d \
   -p 3000:3000 \
   -e MCP_MODE=http \
-  -e AUTH_TOKEN=your-token \
+  -e AUTH_TOKEN="$AUTH_TOKEN" \
   -e N8N_API_URL=http://host.docker.internal:5678 \
   -e N8N_API_KEY=your-n8n-key \
   ghcr.io/czlonkowski/n8n-mcp:latest

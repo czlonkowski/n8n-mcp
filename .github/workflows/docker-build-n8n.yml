@@ -110,6 +110,8 @@ jobs:
     permissions:
       contents: read
       packages: read
+    env:
+      TEST_AUTH_TOKEN: ci-container-${{ github.run_id }}-${{ github.sha }}
 
     steps:
       - name: Checkout repository
@@ -130,7 +132,7 @@ jobs:
             -e MCP_MODE=http \
             -e N8N_API_URL=http://localhost:5678 \
             -e N8N_API_KEY=test \
-            -e AUTH_TOKEN=test-token-minimum-32-chars-long \
+            -e AUTH_TOKEN="$TEST_AUTH_TOKEN" \
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest \
             node -e "console.log('N8N_MODE:', process.env.N8N_MODE); process.exit(0);"
 
@@ -144,7 +146,7 @@ jobs:
             -e MCP_MODE=http \
             -e N8N_API_URL=http://localhost:5678 \
             -e N8N_API_KEY=test \
-            -e AUTH_TOKEN=test-token-minimum-32-chars-long \
+            -e AUTH_TOKEN="$TEST_AUTH_TOKEN" \
             ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
           
           # Wait for container to start
@@ -154,7 +156,7 @@ jobs:
           curl -f http://localhost:3000/health || exit 1
           
           # Test MCP endpoint (requires auth since v2.47.6)
-          curl -f -H "Authorization: Bearer test-token-minimum-32-chars-long" http://localhost:3000/mcp || exit 1
+          curl -f -H "Authorization: Bearer $TEST_AUTH_TOKEN" http://localhost:3000/mcp || exit 1
           
           # Cleanup
           docker stop n8n-mcp-test

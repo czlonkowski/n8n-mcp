@@ -209,9 +209,9 @@ describe('HTTP Server Authentication', () => {
       mockExit.mockRestore();
     });
 
-    it('refuses to start in production with the default placeholder token', async () => {
-      process.env.AUTH_TOKEN = 'REPLACE_THIS_AUTH_TOKEN_32_CHARS_MIN_abcdefgh';
-      process.env.NODE_ENV = 'production';
+    it.each(['production', 'development'] as const)('refuses to start with a placeholder token in %s', async (nodeEnv) => {
+      process.env.AUTH_TOKEN = 'your-secure-token-here';
+      process.env.NODE_ENV = nodeEnv;
 
       const mockExit = vi.spyOn(process, 'exit').mockImplementation(() => {
         throw new Error('Process exited');
@@ -223,27 +223,6 @@ describe('HTTP Server Authentication', () => {
         expect(mockExpressApp.listen).not.toHaveBeenCalled();
       } finally {
         mockExit.mockRestore();
-      }
-    });
-
-    it('starts with the default placeholder token outside production', async () => {
-      process.env.AUTH_TOKEN = 'REPLACE_THIS_AUTH_TOKEN_32_CHARS_MIN_abcdefgh';
-      process.env.NODE_ENV = 'development';
-      vi.useFakeTimers();
-
-      const mockExit = vi.spyOn(process, 'exit').mockImplementation(() => {
-        throw new Error('Process exited');
-      });
-
-      try {
-        mockExpressApp.listen.mockReturnValue(mockServer);
-        await startFixedHTTPServer();
-        expect(mockExit).not.toHaveBeenCalled();
-        expect(mockExpressApp.listen).toHaveBeenCalled();
-      } finally {
-        mockExit.mockRestore();
-        vi.clearAllTimers();
-        vi.useRealTimers();
       }
     });
 

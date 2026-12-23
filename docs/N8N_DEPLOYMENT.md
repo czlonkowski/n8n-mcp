@@ -61,7 +61,7 @@ export MCP_MODE=http                       # Required for HTTP mode
 export N8N_API_URL=http://localhost:5678  # Your n8n instance URL
 export N8N_API_KEY=your-api-key-here       # Your n8n API key
 export WEBHOOK_SECURITY_MODE=moderate      # Required when N8N_API_URL is localhost or RFC1918
-export AUTH_TOKEN=test-token-minimum-32-chars-long
+export AUTH_TOKEN=$(openssl rand -hex 32)
 export PORT=3001
 
 # Start the server
@@ -74,7 +74,7 @@ npm start
 curl http://localhost:3001/health
 
 # Check MCP protocol endpoint (this is the endpoint n8n connects to)
-curl http://localhost:3001/mcp
+curl -H "Authorization: Bearer $AUTH_TOKEN" http://localhost:3001/mcp
 # In N8N_MODE, returns the latest protocol revision the server supports, e.g. {"protocolVersion":"2025-11-25", ...}
 ```
 
@@ -87,7 +87,7 @@ curl http://localhost:3001/mcp
 | `N8N_API_URL` | Yes* | URL of your n8n instance | `http://localhost:5678` |
 | `N8N_API_KEY` | Yes* | n8n API key for workflow management | `n8n_api_xxx...` |
 | `WEBHOOK_SECURITY_MODE` | No | SSRF gate (`strict` default, `moderate`, `permissive`). Set to `moderate` when `N8N_API_URL` is localhost or an RFC1918 host on the same network. | `moderate` |
-| `AUTH_TOKEN` | Yes | Bearer token that clients such as n8n's MCP Client Tool must send (min 32 chars). `AUTH_TOKEN_FILE` can point to a file holding it instead. | `secure-random-32-char-token` |
+| `AUTH_TOKEN` | Yes | Bearer token that clients such as n8n's MCP Client Tool must send (min 32 chars). `AUTH_TOKEN_FILE` can point to a file holding it instead. | Output of `openssl rand -hex 32` |
 | `PORT` | No | Port for the HTTP server | `3000` (default) |
 | `LOG_LEVEL` | No | Logging verbosity | `info`, `debug`, `error` |
 
@@ -189,7 +189,7 @@ Environment="MCP_MODE=http"
 Environment="N8N_API_URL=http://localhost:5678"
 Environment="N8N_API_KEY=your-n8n-api-key"
 Environment="WEBHOOK_SECURITY_MODE=moderate"
-Environment="AUTH_TOKEN=your-secure-token-32-chars-min"
+Environment="AUTH_TOKEN=<output of: openssl rand -hex 32>"
 Environment="PORT=3000"
 ExecStart=/usr/bin/node /opt/n8n-mcp/dist/mcp/index.js
 Restart=on-failure
@@ -575,7 +575,7 @@ You are an n8n workflow expert. Use the MCP tools to:
 # Required for all deployments
 export N8N_MODE=true                                    # Enables n8n integration
 export MCP_MODE=http                                   # Enables HTTP mode for n8n
-export AUTH_TOKEN=your-secure-32-char-token           # Auth token
+export AUTH_TOKEN=$(openssl rand -hex 32)             # Auth token
 
 # Required for workflow management features
 export N8N_API_URL=https://your-n8n-instance.com      # Your n8n URL
@@ -693,8 +693,8 @@ uname -a
 # n8n-MCP version
 docker exec n8n-mcp node dist/index.js --version
 
-# Environment check
-docker exec n8n-mcp env | grep -E "(N8N|MCP|AUTH)" | sort
+# Environment check (values of keys and tokens are hidden)
+docker exec n8n-mcp env | grep -E "(N8N|MCP|AUTH)" | sed -E 's/^([^=]*(KEY|TOKEN)[^=]*)=.*/\1=<hidden>/' | sort
 
 # Container status
 docker ps | grep n8n-mcp
@@ -704,18 +704,19 @@ docker stats n8n-mcp --no-stream
 2. **Create a minimal test setup**:
 ```bash
 # Test with minimal configuration
+AUTH_TOKEN=$(openssl rand -hex 32)
 docker run -d \
   --name n8n-mcp-test \
   -p 3001:3000 \
   -e N8N_MODE=true \
   -e MCP_MODE=http \
-  -e AUTH_TOKEN=test-token-minimum-32-chars-long \
+  -e AUTH_TOKEN="$AUTH_TOKEN" \
   -e LOG_LEVEL=debug \
   n8n-mcp:latest
 
 # Test basic functionality
 curl http://localhost:3001/health
-curl http://localhost:3001/mcp
+curl -H "Authorization: Bearer $AUTH_TOKEN" http://localhost:3001/mcp
 ```
 
 3. **Report issues**: Include the diagnostic information when opening an issue on [GitHub](https://github.com/czlonkowski/n8n-mcp/issues)

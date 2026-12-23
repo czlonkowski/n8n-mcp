@@ -1041,37 +1041,18 @@ describe('HTTP Server Session Management', () => {
   });
 
   describe('Security Features', () => {
-    describe('Production Mode with Default Token', () => {
-      it('should throw error in production with default token', () => {
-        process.env.NODE_ENV = 'production';
-        process.env.AUTH_TOKEN = 'REPLACE_THIS_AUTH_TOKEN_32_CHARS_MIN_abcdefgh';
-
-        expect(() => {
-          new SingleSessionHTTPServer();
-        }).toThrow('CRITICAL SECURITY ERROR: Cannot start in production with default AUTH_TOKEN');
-      });
-
-      it('should allow default token in development', () => {
-        process.env.NODE_ENV = 'development';
-        process.env.AUTH_TOKEN = 'REPLACE_THIS_AUTH_TOKEN_32_CHARS_MIN_abcdefgh';
-
-        expect(() => {
-          new SingleSessionHTTPServer();
-        }).not.toThrow();
-      });
-
-      it('should allow default token when NODE_ENV is not set', () => {
+    describe('Placeholder tokens', () => {
+      it.each(['production', 'development', undefined] as const)('refuses to start when NODE_ENV is %s', (nodeEnv) => {
         const originalNodeEnv = process.env.NODE_ENV;
-        delete (process.env as any).NODE_ENV;
-        process.env.AUTH_TOKEN = 'REPLACE_THIS_AUTH_TOKEN_32_CHARS_MIN_abcdefgh';
-
-        expect(() => {
-          new SingleSessionHTTPServer();
-        }).not.toThrow();
-        
-        // Restore original value
-        if (originalNodeEnv !== undefined) {
-          process.env.NODE_ENV = originalNodeEnv;
+        if (nodeEnv === undefined) delete (process.env as any).NODE_ENV;
+        else process.env.NODE_ENV = nodeEnv;
+        try {
+          for (const token of ['REPLACE_THIS_AUTH_TOKEN_32_CHARS_MIN_abcdefgh', ' your-secure-token-here ']) {
+            process.env.AUTH_TOKEN = token;
+            expect(() => new SingleSessionHTTPServer()).toThrow('placeholder AUTH_TOKEN');
+          }
+        } finally {
+          if (originalNodeEnv !== undefined) process.env.NODE_ENV = originalNodeEnv;
         }
       });
     });
@@ -1158,7 +1139,7 @@ describe('HTTP Server Session Management', () => {
       });
 
       it('should never disclose session IDs, token metadata, or memory', async () => {
-        process.env.AUTH_TOKEN = 'REPLACE_THIS_AUTH_TOKEN_32_CHARS_MIN_abcdefgh';
+        process.env.AUTH_TOKEN = 'session-test-token-0123456789abcdefghij';
         server = new SingleSessionHTTPServer();
         await server.start();
 

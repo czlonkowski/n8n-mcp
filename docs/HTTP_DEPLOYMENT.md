@@ -159,6 +159,8 @@ Skip HTTP entirely and use stdio mode directly:
 | `BASE_URL` | Explicit public URL | Auto-detected | v2.7.14 |
 | `PUBLIC_URL` | Alternative to BASE_URL | Auto-detected | v2.7.14 |
 | `CORS_ORIGIN` | CORS allowed origins | `*` | v2.7.8 |
+| `N8N_MCP_ALLOWED_HOSTS` | Comma-separated `Host` values to accept; others get 403 | Not checked | v2.109.0 |
+| `N8N_MCP_ALLOWED_ORIGINS` | Comma-separated browser `Origin` values to accept; others get 403 | Not checked | v2.109.0 |
 | `AUTH_TOKEN_FILE` | Path to token file | - | v2.7.10 |
 | `AUTH_RATE_LIMIT_WINDOW` | Window for the authentication rate limit (ms) | `900000` | v2.16.3 |
 | `AUTH_RATE_LIMIT_MAX` | Failed authentication attempts allowed per IP within the window | `20` | v2.16.3 |
@@ -382,7 +384,7 @@ For local testing or when mcp-remote isn't available:
       ],
       "env": {
         "MCP_URL": "http://localhost:3000/mcp",
-        "AUTH_TOKEN": "your-auth-token-here"
+        "AUTH_TOKEN": "<your AUTH_TOKEN>"
       }
     }
   }
@@ -403,7 +405,7 @@ When testing locally with Docker:
       ],
       "env": {
         "MCP_URL": "http://localhost:3001/mcp",
-        "AUTH_TOKEN": "docker-test-token"
+        "AUTH_TOKEN": "<your AUTH_TOKEN>"
       }
     }
   }
@@ -742,12 +744,12 @@ curl -v -H "Authorization: Bearer YOUR_TOKEN" \
 # - Wrong quotes in JSON config
 ```
 
-**Default token warning:**
+**Placeholder token error:**
 ```
-⚠️ SECURITY WARNING: Using default AUTH_TOKEN
+CRITICAL SECURITY ERROR: Cannot start with a placeholder AUTH_TOKEN from the documentation.
 ```
-- Change token immediately via environment variable
-- Server shows this warning every 5 minutes
+- `AUTH_TOKEN` is an example value. Generate one with `openssl rand -base64 32`
+- The server refuses these values in every `NODE_ENV`
 
 #### Connection Issues
 
@@ -785,7 +787,7 @@ sudo ufw status  # Linux
 ```bash
 # Test the bridge manually
 export MCP_URL=http://localhost:3000/mcp
-export AUTH_TOKEN=your-token
+export AUTH_TOKEN="<your AUTH_TOKEN>"
 echo '{"jsonrpc":"2.0","method":"tools/list","id":1}' | node /path/to/http-bridge.js
 ```
 
@@ -844,7 +846,7 @@ curl -X POST https://your-server.com/mcp \
 
 # 3. Test with mcp-remote directly
 MCP_URL=https://your-server.com/mcp \
-AUTH_TOKEN=your-token \
+AUTH_TOKEN="<your AUTH_TOKEN>" \
 echo '{"jsonrpc":"2.0","method":"tools/list","id":1}' | \
   npx mcp-remote $MCP_URL --header "Authorization: Bearer $AUTH_TOKEN"
 ```

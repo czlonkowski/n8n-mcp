@@ -16,6 +16,10 @@ services:
       # See: https://github.com/czlonkowski/n8n-mcp/issues/524
       AUTH_TOKEN: ${AUTH_TOKEN:?AUTH_TOKEN is required for HTTP mode}
       
+      # Optional allowlists for the Host and browser Origin headers (comma-separated)
+      N8N_MCP_ALLOWED_HOSTS: ${N8N_MCP_ALLOWED_HOSTS:-}
+      N8N_MCP_ALLOWED_ORIGINS: ${N8N_MCP_ALLOWED_ORIGINS:-}
+
       # Application settings
       NODE_ENV: ${NODE_ENV:-production}
       LOG_LEVEL: ${LOG_LEVEL:-info}

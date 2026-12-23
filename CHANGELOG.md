@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.109.0] - 2026-12-23
+
+### Security
+
+- Fix insecure default authentication token handling in HTTP mode (GHSA-c7r7-v66x-x6vv). Reported by @santiberis.
+- Fix incomplete redaction in telemetry error messages (GHSA-mmm5-qghf-m398). Reported by @goranai.
+
+### Changed
+
+- **HTTP mode refuses to start with an example `AUTH_TOKEN` from the documentation, in every `NODE_ENV`.** If the server stops with "Cannot start with a placeholder AUTH_TOKEN", generate a token with `openssl rand -base64 32` and update your clients.
+
+### Added
+
+- **`N8N_MCP_ALLOWED_HOSTS` and `N8N_MCP_ALLOWED_ORIGINS`** limit the `Host` and browser `Origin` values the HTTP server accepts. Both are off by default.
+
 ## [2.108.0] - 2026-12-16
 
 The node database now matches n8n 3.6, which replaced 3.5 as the stable n8n line.

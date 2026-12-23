@@ -44,7 +44,7 @@ docker-compose -f docker-compose.n8n.yml up -d
    - **Additional Headers**: 
      ```json
      {
-       "Authorization": "Bearer test-secure-token-123456789"
+       "Authorization": "Bearer <your AUTH_TOKEN>"
      }
      ```
 5. Save the credential
@@ -112,7 +112,7 @@ curl http://localhost:3000/health
 
 # Test MCP endpoint (should return error without proper JSON-RPC body)
 curl -X POST http://localhost:3000/mcp \
-  -H "Authorization: Bearer test-secure-token-123456789" \
+  -H "Authorization: Bearer <your AUTH_TOKEN>" \
   -H "Content-Type: application/json"
 ```
 
