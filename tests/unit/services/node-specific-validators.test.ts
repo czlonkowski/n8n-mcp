@@ -3640,7 +3640,7 @@ return [{"json": {"result": result}}]
         });
       });
 
-      it('should warn about crypto usage without require', () => {
+      it('should recommend built-in Crypto node for createHash without require', () => {
         context.config = {
           language: 'javaScript',
           jsCode: 'const hash = crypto.createHash("sha256"); return [{json: {hash}}];'
@@ -3648,11 +3648,225 @@ return [{"json": {"result": result}}]
         
         NodeSpecificValidators.validateCode(context);
         
-        expect(context.warnings).toContainEqual({
-          type: 'invalid_value',
-          message: 'Using crypto without require statement',
-          suggestion: 'Add: const crypto = require("crypto"); at the beginning (ignore editor warnings)'
-        });
+        const warning = context.warnings.find(
+          w => w.type === 'invalid_value' && w.message === 'Using crypto without require statement'
+        );
+        expect(warning).toBeDefined();
+        expect(warning?.suggestion).toContain('Crypto node');
+        expect(warning?.suggestion).toContain('nodes-base.crypto');
+        expect(warning?.suggestion).toContain('N8N_RUNNERS_ALLOWED_BUILT_IN_MODULES');
+      });
+
+      it('should recommend built-in Crypto node for createHmac without require', () => {
+        context.config = {
+          language: 'javaScript',
+          jsCode: 'const mac = crypto.createHmac("sha256", "secret").update("msg").digest("hex"); return [{json: {mac}}];'
+        };
+
+        NodeSpecificValidators.validateCode(context);
+
+        const warning = context.warnings.find(
+          w => w.type === 'invalid_value' && w.message === 'Using crypto without require statement'
+        );
+        expect(warning?.suggestion).toContain('Crypto node');
+        expect(warning?.suggestion).toContain('N8N_RUNNERS_ALLOWED_BUILT_IN_MODULES');
+      });
+
+      it('should recommend built-in Crypto node for createSign and standalone crypto.sign without require', () => {
+        for (const jsCode of [
+          'const signer = crypto.createSign("SHA256"); return [{json: {signer}}];',
+          'const sig = crypto.sign("sha256", Buffer.from("msg"), privateKey); return [{json: {sig}}];'
+        ]) {
+          context.warnings = [];
+          context.config = { language: 'javaScript', jsCode };
+
+          NodeSpecificValidators.validateCode(context);
+
+          const warning = context.warnings.find(
+            w => w.type === 'invalid_value' && w.message === 'Using crypto without require statement'
+          );
+          expect(warning?.suggestion).toContain('Crypto node');
+          expect(warning?.suggestion).toContain('nodes-base.crypto');
+        }
+      });
+
+      it('should recommend built-in Crypto node for randomBytes, randomUUID, and randomInt without require', () => {
+        for (const jsCode of [
+          'const buf = randomBytes(16).toString("hex"); return [{json: {buf}}];',
+          'const id = randomUUID(); return [{json: {id}}];',
+          'const n = crypto.randomInt(1, 100); return [{json: {n}}];'
+        ]) {
+          context.warnings = [];
+          context.config = { language: 'javaScript', jsCode };
+
+          NodeSpecificValidators.validateCode(context);
+
+          const warning = context.warnings.find(
+            w => w.type === 'invalid_value' && w.message === 'Using crypto without require statement'
+          );
+          expect(warning?.suggestion).toContain('Crypto node');
+          expect(warning?.suggestion).toContain('N8N_RUNNERS_ALLOWED_BUILT_IN_MODULES');
+        }
+      });
+
+      it('should keep Code node guidance for createCipheriv without recommending Crypto node', () => {
+        context.config = {
+          language: 'javaScript',
+          jsCode: 'const cipher = crypto.createCipheriv("aes-256-gcm", key, iv); return [{json: {cipher}}];'
+        };
+
+        NodeSpecificValidators.validateCode(context);
+
+        const warning = context.warnings.find(
+          w => w.type === 'invalid_value' && w.message === 'Using crypto without require statement'
+        );
+        expect(warning).toBeDefined();
+        expect(warning?.suggestion).toContain('require("crypto")');
+        expect(warning?.suggestion).toContain('N8N_RUNNERS_ALLOWED_BUILT_IN_MODULES');
+        expect(warning?.suggestion).not.toContain('Prefer the built-in Crypto node');
+      });
+
+      it('should keep Code node guidance for verify / createVerify without recommending Crypto node', () => {
+        for (const jsCode of [
+          'const verifier = crypto.createVerify("SHA256"); return [{json: {verifier}}];',
+          'const ok = crypto.verify("sha256", data, pubKey, sig); return [{json: {ok}}];'
+        ]) {
+          context.warnings = [];
+          context.config = { language: 'javaScript', jsCode };
+
+          NodeSpecificValidators.validateCode(context);
+
+          const warning = context.warnings.find(
+            w => w.type === 'invalid_value' && w.message === 'Using crypto without require statement'
+          );
+          expect(warning?.suggestion).toContain('require("crypto")');
+          expect(warning?.suggestion).toContain('N8N_RUNNERS_ALLOWED_BUILT_IN_MODULES');
+          expect(warning?.suggestion).not.toContain('Prefer the built-in Crypto node');
+        }
+      });
+
+      it('should keep Code node guidance for pbkdf2, scrypt, and timingSafeEqual', () => {
+        for (const jsCode of [
+          'const derived = crypto.pbkdf2Sync("pw", "salt", 100000, 32, "sha512"); return [{json: {derived}}];',
+          'const derived = crypto.scryptSync("pw", "salt", 64); return [{json: {derived}}];',
+          'const eq = crypto.timingSafeEqual(a, b); return [{json: {eq}}];'
+        ]) {
+          context.warnings = [];
+          context.config = { language: 'javaScript', jsCode };
+
+          NodeSpecificValidators.validateCode(context);
+
+          const warning = context.warnings.find(
+            w => w.type === 'invalid_value' && w.message === 'Using crypto without require statement'
+          );
+          expect(warning?.suggestion).toContain('require("crypto")');
+          expect(warning?.suggestion).not.toContain('Prefer the built-in Crypto node');
+        }
+      });
+
+      it('should keep Code node guidance for generic, low-level algorithm control, or mixed native+advanced crypto usage', () => {
+        for (const jsCode of [
+          'const ciphers = crypto.getCiphers(); return [{json: {ciphers}}];',
+          'const algos = crypto.getHashes(); const h = crypto.createHash(algos[0]).update("a").digest("hex"); return [{json: {h}}];',
+          'const h = crypto.createHash("sha256").update("a").digest(); const ok = crypto.timingSafeEqual(h, expected); return [{json: {ok}}];',
+          'const jwtSig = crypto.sign("sha256", Buffer.from(jwtPayload), privateKey); return [{json: {jwtSig}}];',
+          'const jwsDigest = crypto.createHash("sha256").update(jwsHeader).digest("hex"); return [{json: {jwsDigest}}];'
+        ]) {
+          context.warnings = [];
+          context.config = { language: 'javaScript', jsCode };
+
+          NodeSpecificValidators.validateCode(context);
+
+          const warning = context.warnings.find(
+            w => w.type === 'invalid_value' && w.message === 'Using crypto without require statement'
+          );
+          expect(warning?.suggestion).toContain('require("crypto")');
+          expect(warning?.suggestion).not.toContain('Prefer the built-in Crypto node');
+        }
+      });
+
+      it('should not misclassify plain strings or comments mentioning JWT/JWS as custom JWT crypto flows', () => {
+        context.config = {
+          language: 'javaScript',
+          jsCode: '// hash a jwt string\nconst hash = crypto.createHash("sha256").update("jwt-jws").digest("hex"); return [{json: {hash}}];'
+        };
+
+        NodeSpecificValidators.validateCode(context);
+
+        const warning = context.warnings.find(
+          w => w.type === 'invalid_value' && w.message === 'Using crypto without require statement'
+        );
+        expect(warning?.suggestion).toContain('Crypto node');
+        expect(warning?.suggestion).toContain('nodes-base.crypto');
+      });
+
+      it('should not produce a missing-require warning when require("crypto") or require("node:crypto") is already present', () => {
+        for (const jsCode of [
+          'const crypto = require("crypto"); const hash = crypto.createHash("sha256").update("x").digest("hex"); return [{json: {hash}}];',
+          'const crypto = require("node:crypto"); const hash = crypto.createHash("sha256").update("x").digest("hex"); return [{json: {hash}}];',
+          'const crypto = require(/* built-in */ "crypto" /* end */); const hash = crypto.createHash("sha256").update("x").digest("hex"); return [{json: {hash}}];',
+          'const out = `${require("crypto").createHash("sha256").update("x").digest("hex")}`; const extra = crypto.createHash("sha256").update(out).digest("hex"); return [{json: {extra}}];'
+        ]) {
+          context.errors = [];
+          context.warnings = [];
+          context.config = { language: 'javaScript', jsCode };
+
+          NodeSpecificValidators.validateCode(context);
+
+          expect(context.errors).toEqual([]);
+          expect(context.warnings.some(w => w.message === 'Using crypto without require statement')).toBe(false);
+        }
+      });
+
+      it('should still recommend Crypto node when another module like util or buffer is required instead of crypto', () => {
+        for (const jsCode of [
+          'const util = require("util"); const hash = crypto.createHash("sha256").update("x").digest("hex"); return [{json: {hash}}];',
+          'const { Buffer } = require("buffer"); const hash = crypto.createHash("sha256").update(Buffer.from("x")).digest("hex"); return [{json: {hash}}];'
+        ]) {
+          context.warnings = [];
+          context.config = { language: 'javaScript', jsCode };
+
+          NodeSpecificValidators.validateCode(context);
+
+          const warning = context.warnings.find(
+            w => w.type === 'invalid_value' && w.message === 'Using crypto without require statement'
+          );
+          expect(warning).toBeDefined();
+          expect(warning?.suggestion).toContain('Crypto node');
+          expect(warning?.suggestion).toContain('nodes-base.crypto');
+        }
+      });
+
+      it('should not treat require("crypto") inside comments, strings, or regex literals as an actual crypto import', () => {
+        for (const jsCode of [
+          '// const crypto = require("crypto");\nconst hash = crypto.createHash("sha256").update("x").digest("hex"); return [{json: {hash}}];',
+          '/* require("crypto") */\nconst hash = crypto.createHash("sha256").update("x").digest("hex"); return [{json: {hash}}];',
+          'const note = "const crypto = require(\'crypto\')"; const hash = crypto.createHash("sha256").update(note).digest("hex"); return [{json: {hash}}];',
+          'const re = /require(\'crypto\')/; const hash = crypto.createHash("sha256").update(String(re)).digest("hex"); return [{json: {hash}}];'
+        ]) {
+          context.warnings = [];
+          context.config = { language: 'javaScript', jsCode };
+
+          NodeSpecificValidators.validateCode(context);
+
+          const warning = context.warnings.find(
+            w => w.type === 'invalid_value' && w.message === 'Using crypto without require statement'
+          );
+          expect(warning).toBeDefined();
+          expect(warning?.suggestion).toContain('Crypto node');
+          expect(warning?.suggestion).toContain('nodes-base.crypto');
+        }
+      });
+
+      it('should not apply JavaScript crypto require steering to Python code nodes', () => {
+        context.config = {
+          language: 'python',
+          pythonCode: 'import hashlib\nreturn [{"json": {"h": hashlib.sha256(b"x").hexdigest()}}]'
+        };
+
+        NodeSpecificValidators.validateCode(context);
+
+        expect(context.warnings.some(w => w.message === 'Using crypto without require statement')).toBe(false);
       });
 
       it('should warn about file system access', () => {
