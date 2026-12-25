@@ -82,7 +82,12 @@ async function shutdown(signal: string) {
   try {
     // Shutdown the server if it exists
     if (server) {
-      await server.shutdown();
+      // MCP clients close stdin first, then send SIGTERM when their grace period
+      // expires. Let that escalation end the telemetry wait, not the cleanup.
+      const terminate = signal === 'STDIN_CLOSE'
+        ? new Promise<void>(resolve => process.once('SIGTERM', () => resolve()))
+        : undefined;
+      await server.shutdown(terminate);
     }
   } catch (error) {
     originalConsoleError('Error during shutdown:', error);

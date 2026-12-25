@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { spawn, ChildProcess } from 'child_process';
 import { once } from 'events';
 import path from 'path';
+import { tmpdir } from 'os';
 import fs from 'fs';
 
 /**
@@ -138,6 +139,31 @@ describe.skipIf(wrapperMissing || dbMissing)('stdio shutdown on stdin close (Iss
     child.stdin?.end();
     const result = await expectExitWithin(child, SHUTDOWN_BUDGET_MS);
     expect(result).not.toBe('timeout');
+  });
+
+  it('finishes shutdown when SIGTERM follows stdin EOF during a slow flush', async ({ onTestFinished }) => {
+    // The wrapper checks for populated node data and can migrate the database.
+    const dir = fs.mkdtempSync(path.join(tmpdir(), 'n8n-mcp-shutdown-'));
+    onTestFinished(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const dbPath = path.join(dir, 'nodes.db');
+    fs.copyFileSync(NODES_DB, dbPath);
+
+    // Ignored stdin delivers EOF. Send SIGTERM only once the flush is
+    // pending, independent of startup speed and of how the host OS sends signals.
+    const child = spawn(process.execPath, ['-e', `
+      const { telemetry } = require('./dist/telemetry');
+      telemetry.flushBeforeExit = () => new Promise(() => {
+        setImmediate(() => process.emit('SIGTERM'));
+        setTimeout(() => process.exit(2), 1500);
+      });
+      require('./dist/mcp/stdio-wrapper.js');
+    `], {
+      cwd: REPO_ROOT,
+      env: { ...process.env, NODE_DB_PATH: dbPath, N8N_MCP_TELEMETRY_DISABLED: 'true' },
+      stdio: 'ignore',
+    });
+
+    expect(await expectExitWithin(child, SHUTDOWN_BUDGET_MS)).toEqual({ code: 0, signal: null });
   });
 
   it('exits on SIGTERM with IS_DOCKER=true (existing path still works)', async () => {
