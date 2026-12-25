@@ -4889,7 +4889,7 @@ Full documentation is being prepared. For now, use get_node_essentials for confi
     process.stdin.resume();
   }
   
-  async shutdown(): Promise<void> {
+  async shutdown(stopWaitingForTelemetry?: Promise<void>): Promise<void> {
     // Prevent double-shutdown
     if (this.isShutdown) {
       logger.debug('Shutdown already called, skipping');
@@ -4910,7 +4910,8 @@ Full documentation is being prepared. For now, use get_node_essentials for confi
     // which for src/mcp/index.ts would mean exit code 1 and skipped stdin
     // teardown.
     try {
-      await telemetry.flushBeforeExit();
+      const flush = telemetry.flushBeforeExit();
+      await (stopWaitingForTelemetry ? Promise.race([flush, stopWaitingForTelemetry]) : flush);
     } catch (error) {
       logger.debug('Telemetry flush during shutdown failed:', error);
     }

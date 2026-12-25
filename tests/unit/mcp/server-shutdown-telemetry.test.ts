@@ -62,6 +62,17 @@ describe('MCP server shutdown flushes telemetry', () => {
     expect(flushBeforeExit).toHaveBeenCalledTimes(1);
   });
 
+  it('still closes the connection when the client stops waiting for telemetry', async () => {
+    flushBeforeExit.mockReturnValue(new Promise<void>(() => {}));
+    const close = vi.spyOn((server as any).server, 'close');
+
+    await server.shutdown(Promise.resolve());
+
+    expect(flushBeforeExit).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledTimes(1);
+    expect((server as any).db).toBeNull();
+  });
+
   it('flushes before waiting on database initialization', async () => {
     // Telemetry needs no database, so a never-settling init must not also cost
     // the queued events: the flush is ordered ahead of that await.
