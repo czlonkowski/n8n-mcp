@@ -197,46 +197,87 @@ describe('NodeSpecificValidators', () => {
         
         expect(context.errors).toContainEqual({
           type: 'missing_required',
-          property: 'name',
+          property: 'channelId',
           message: 'Channel name is required',
           fix: 'Provide a channel name (lowercase, no spaces, 1-80 characters)'
         });
       });
 
+      it('should accept the actual channelId property without a name alias', () => {
+        context.config.channelId = 'release-notes';
+        NodeSpecificValidators.validateSlack(context);
+        expect(context.errors).toHaveLength(0);
+      });
+
+      it('should not accept a name alias in place of channelId', () => {
+        context.config.name = 'release-notes';
+        NodeSpecificValidators.validateSlack(context);
+        expect(context.errors).toContainEqual(expect.objectContaining({
+          type: 'missing_required',
+          property: 'channelId'
+        }));
+      });
+
+      it('should not let a valid name alias hide an invalid channelId', () => {
+        context.config.channelId = 'Release Notes';
+        context.config.name = 'release-notes';
+        NodeSpecificValidators.validateSlack(context);
+        expect(context.errors).toContainEqual(expect.objectContaining({
+          type: 'invalid_value',
+          property: 'channelId',
+          message: 'Channel names cannot contain spaces'
+        }));
+      });
+
+      it('should not apply literal name checks to an expression', () => {
+        context.config.channelId = '={{ $json.channelName }}';
+        NodeSpecificValidators.validateSlack(context);
+        expect(context.errors).toHaveLength(0);
+      });
+
+      it('should report a non-string channelId without throwing', () => {
+        context.config.channelId = 123;
+        NodeSpecificValidators.validateSlack(context);
+        expect(context.errors).toContainEqual(expect.objectContaining({
+          type: 'invalid_type',
+          property: 'channelId'
+        }));
+      });
+
       it('should validate channel name format', () => {
-        context.config.name = 'Test Channel';
+        context.config.channelId = 'Test Channel';
         
         NodeSpecificValidators.validateSlack(context);
         
         expect(context.errors).toContainEqual({
           type: 'invalid_value',
-          property: 'name',
+          property: 'channelId',
           message: 'Channel names cannot contain spaces',
           fix: 'Use hyphens or underscores instead of spaces'
         });
       });
 
       it('should require lowercase channel names', () => {
-        context.config.name = 'TestChannel';
+        context.config.channelId = 'TestChannel';
         
         NodeSpecificValidators.validateSlack(context);
         
         expect(context.errors).toContainEqual({
           type: 'invalid_value',
-          property: 'name',
+          property: 'channelId',
           message: 'Channel names must be lowercase',
           fix: 'Convert the channel name to lowercase'
         });
       });
 
       it('should validate channel name length', () => {
-        context.config.name = 'a'.repeat(81);
+        context.config.channelId = 'a'.repeat(81);
         
         NodeSpecificValidators.validateSlack(context);
         
         expect(context.errors).toContainEqual({
           type: 'invalid_value',
-          property: 'name',
+          property: 'channelId',
           message: 'Channel name exceeds 80 character limit',
           fix: 'Shorten the channel name'
         });
