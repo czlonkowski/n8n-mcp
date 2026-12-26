@@ -6,6 +6,7 @@
  */
 
 import { checkJmespathQuery, findJmespathCalls } from '../utils/jmespath-checks';
+import { shouldSkipLiteralValidation } from '../utils/expression-utils.js';
 import { ValidationError, ValidationWarning } from './config-validator';
 
 /**
@@ -273,22 +274,28 @@ export class NodeSpecificValidators {
   }
   
   private static validateSlackCreateChannel(context: NodeValidationContext): void {
-    const { config, errors, warnings } = context;
-    
-    if (!config.name) {
+    const { config, errors } = context;
+    const name = config.channelId;
+
+    if (name === undefined || name === null || name === '') {
       errors.push({
         type: 'missing_required',
-        property: 'name',
+        property: 'channelId',
         message: 'Channel name is required',
         fix: 'Provide a channel name (lowercase, no spaces, 1-80 characters)'
       });
-    } else {
+    } else if (typeof name !== 'string') {
+      errors.push({
+        type: 'invalid_type',
+        property: 'channelId',
+        message: 'Channel name must be a string'
+      });
+    } else if (!shouldSkipLiteralValidation(name)) {
       // Validate channel name format
-      const name = config.name;
       if (name.includes(' ')) {
         errors.push({
           type: 'invalid_value',
-          property: 'name',
+          property: 'channelId',
           message: 'Channel names cannot contain spaces',
           fix: 'Use hyphens or underscores instead of spaces'
         });
@@ -296,7 +303,7 @@ export class NodeSpecificValidators {
       if (name !== name.toLowerCase()) {
         errors.push({
           type: 'invalid_value',
-          property: 'name',
+          property: 'channelId',
           message: 'Channel names must be lowercase',
           fix: 'Convert the channel name to lowercase'
         });
@@ -304,7 +311,7 @@ export class NodeSpecificValidators {
       if (name.length > 80) {
         errors.push({
           type: 'invalid_value',
-          property: 'name',
+          property: 'channelId',
           message: 'Channel name exceeds 80 character limit',
           fix: 'Shorten the channel name'
         });
