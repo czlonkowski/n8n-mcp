@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **n8n-mcp reaches n8n through `HTTP_PROXY` / `HTTPS_PROXY` (#1284).** The SSRF address pinning also applied to the proxy's hostname, so connections went to n8n's IP address on the proxy's port and failed. The proxy's own hostname is now resolved normally, and direct connections stay pinned. Behind a proxy, the proxy resolves the target itself, so its egress rules decide which addresses can be reached.
+
 ## [2.109.0] - 2026-12-23
 
 ### Security

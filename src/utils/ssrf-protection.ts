@@ -551,6 +551,26 @@ export class SSRFProtection {
   }
 
   /**
+   * Whether a socket's host and port are those of the proxy axios uses for
+   * http:// targets. axios sends those requests through the caller's agent with
+   * the proxy as the host. https:// targets use a tunnel agent of its own.
+   */
+  private static isHttpProxy(host: string | undefined, port: string | number | undefined): boolean {
+    const { http_proxy, HTTP_PROXY, all_proxy, ALL_PROXY } = process.env;
+    const proxy = http_proxy || HTTP_PROXY || all_proxy || ALL_PROXY;
+    if (!proxy) {
+      return false;
+    }
+    try {
+      const url = new URL(proxy.includes('://') ? proxy : `http://${proxy}`);
+      const defaultPort = url.protocol === 'https:' ? 443 : 80;
+      return url.hostname === host && Number(url.port || defaultPort) === Number(port || defaultPort);
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * Build a pair of HTTP/HTTPS agents that resolve every hostname to a fixed
    * set of validated addresses via a custom dns lookup callback. Pair with
    * {@link validateWebhookUrl} so the transport only ever connects to
@@ -583,6 +603,10 @@ export class SSRFProtection {
       const proto = Object.getPrototypeOf(agent);
       const original = proto.createConnection;
       (agent as any).createConnection = function (options: any, cb: any) {
+        // Nothing validated the proxy's hostname, so the pinned addresses are not its own (#1284).
+        if (SSRFProtection.isHttpProxy(options.host, options.port)) {
+          return original.call(this, options, cb);
+        }
         const connectOptions: any = { ...options, lookup: pinnedLookup };
         // Try every pinned candidate (Happy-Eyeballs) instead of hard-failing
         // on the first — all candidates already passed SSRF validation, so
@@ -594,8 +618,9 @@ export class SSRFProtection {
         }
         return original.call(this, connectOptions, cb);
       };
-      // Expose for tests; not load-bearing at runtime.
-      (agent as any).options = { ...((agent as any).options || {}), lookup: pinnedLookup };
+      // Expose for tests; not load-bearing at runtime. Non-enumerable because axios
+      // spreads these options into the agent that connects to an HTTPS_PROXY (#1284).
+      Object.defineProperty((agent as any).options, 'lookup', { value: pinnedLookup });
       return agent;
     };
 
