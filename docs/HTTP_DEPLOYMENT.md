@@ -855,6 +855,8 @@ echo '{"jsonrpc":"2.0","method":"tools/list","id":1}' | \
 
 **Railway:** See our [Railway Deployment Guide](./RAILWAY_DEPLOYMENT.md)
 
+**Fly.io:** See our [Fly.io Deployment Guide](./FLY_DEPLOYMENT.md)
+
 ## 🔧 Using n8n Management Tools
 
 When n8n API is configured, Claude can manage workflows directly:

@@ -8,6 +8,7 @@
 - [n8n Deployment Guide](./N8N_DEPLOYMENT.md) - Production deployment with n8n
 - [HTTP Deployment](./HTTP_DEPLOYMENT.md) - Remote HTTP server setup
 - [Railway Deployment](./RAILWAY_DEPLOYMENT.md) - One-click cloud deployment
+- [Fly.io Deployment](./FLY_DEPLOYMENT.md) - Deploy the Docker image with the fly CLI
 - [Docker Troubleshooting](./DOCKER_TROUBLESHOOTING.md) - Common Docker issues and solutions
 
 ## IDE Setup
