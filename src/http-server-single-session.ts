@@ -14,6 +14,7 @@ import { logger } from './utils/logger';
 import { redactHeaders, summarizeMcpBody } from './utils/redaction';
 import { AuthManager, buildBearerChallenge } from './utils/auth';
 import { readFileSync } from 'fs';
+import { pathToFileURL } from 'url';
 import dotenv from 'dotenv';
 import { createHostOriginGuard, isPlaceholderAuthToken, PLACEHOLDER_AUTH_TOKEN_MESSAGE } from './utils/http-hardening';
 import { getStartupBaseUrl, formatEndpointUrls, detectBaseUrl } from './utils/url-detector';
@@ -58,6 +59,28 @@ const SESSION_CLEANUP_INTERVAL = 5 * 60 * 1000; // 5 minutes
 // 15s is the SDK's own default, set explicitly so the behavior is visible here
 // and does not move with a future change to that default.
 const STREAMABLE_HTTP_KEEP_ALIVE_MS = 15_000;
+
+type McpSessionMapModule = typeof import('mcp-session-map');
+let mcpSessionMapPromise: Promise<McpSessionMapModule> | null = null;
+
+// Preserve native ESM dynamic import() across CommonJS compilation so strict
+// CJS loaders (--no-experimental-require-module) and global npx installs both
+// resolve mcp-session-map relative to this package rather than process.cwd().
+function loadMcpSessionMap(): Promise<McpSessionMapModule> {
+  if (!mcpSessionMapPromise) {
+    const specifier =
+      typeof require === 'function' && typeof require.resolve === 'function'
+        ? pathToFileURL(require.resolve('mcp-session-map')).href
+        : 'mcp-session-map';
+    const dynamicImport = new Function('s', 'return import(s)') as (
+      s: string
+    ) => Promise<McpSessionMapModule>;
+    mcpSessionMapPromise = Promise.resolve()
+      .then(() => dynamicImport(specifier))
+      .catch(() => import('mcp-session-map'));
+  }
+  return mcpSessionMapPromise;
+}
 
 // The JSON-RPC surface this server implements, as exact method names plus
 // namespace prefixes. Gating on the namespace rather than an exact method list
@@ -867,9 +890,11 @@ export class SingleSessionHTTPServer {
           });
           requestServer = server;
 
+          const { MemorySessionEventStore } = await loadMcpSessionMap();
           transport = new StreamableHTTPServerTransport({
             sessionIdGenerator: () => sessionIdToUse,
             keepAliveMs: STREAMABLE_HTTP_KEEP_ALIVE_MS,
+            eventStore: new MemorySessionEventStore(),
             onsessioninitialized: (initializedSessionId: string) => {
               // Store both transport and server by session ID when session is initialized
               logger.info('handleRequest: Session initialized, storing transport and server', { 
