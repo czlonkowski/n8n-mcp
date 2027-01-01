@@ -4416,6 +4416,10 @@ Full documentation is being prepared. For now, use get_node_essentials for confi
       '@version': this.resolveConfigVersion(config?.['@version'], node.version)
     };
 
+    // A default can make a field visible, for example `errorMessage` of Stop and Error, or can
+    // fill it, for example `resource`. So apply the defaults first, as the full mode does.
+    const configWithDefaults = EnhancedConfigValidator.applyNodeDefaults(properties, configWithVersion);
+
     // Find missing required fields
     const missingFields: string[] = [];
 
@@ -4424,12 +4428,13 @@ Full documentation is being prepared. For now, use get_node_essentials for confi
       if (!prop.required) continue;
 
       // Skip if not visible based on current config (uses ConfigValidator for _cnd support)
-      if (prop.displayOptions && !ConfigValidator.isPropertyVisible(prop, configWithVersion)) {
+      if (prop.displayOptions && !ConfigValidator.isPropertyVisible(prop, configWithDefaults)) {
         continue;
       }
 
-      // Check if field is missing (safely handle null/undefined config)
-      if (!config || !(prop.name in config)) {
+      // Missing or blank, also after the default is applied
+      const value = configWithDefaults[prop.name];
+      if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) {
         missingFields.push(prop.displayName || prop.name);
       }
     }
