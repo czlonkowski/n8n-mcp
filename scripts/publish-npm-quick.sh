@@ -47,7 +47,7 @@ pkg.author = 'Romuald Czlonkowski @ www.aiadvisors.pl/en';
 pkg.license = 'MIT';
 pkg.bugs = { url: 'https://github.com/czlonkowski/n8n-mcp/issues' };
 pkg.homepage = 'https://github.com/czlonkowski/n8n-mcp#readme';
-pkg.files = ['dist/**/*', 'ui-apps/dist/**/*', 'data/nodes.db', '.env.example', 'README.md', 'LICENSE'];
+pkg.files = require('../package.json').files;
 delete pkg.private;
 require('fs').writeFileSync('./package.json', JSON.stringify(pkg, null, 2));
 "
