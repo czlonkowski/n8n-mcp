@@ -207,7 +207,7 @@ export class EnhancedConfigValidator extends ConfigValidator {
    * operation. Iterates to a fixpoint so `resource` resolves before
    * `operation` regardless of schema array order.
    */
-  private static applyNodeDefaults(properties: any[], config: Record<string, any>): Record<string, any> {
+  static applyNodeDefaults(properties: any[], config: Record<string, any>): Record<string, any> {
     const result = { ...config };
 
     let changed = true;
