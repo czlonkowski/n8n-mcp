@@ -403,6 +403,18 @@ describe('Unified get_node Tool', () => {
       }
     });
 
+    it('should not keep type info in the cache for later calls', async () => {
+      const getNode = (includeTypeInfo: boolean) =>
+        (server as any).getNode('nodes-base.httpRequest', 'standard', 'info', includeTypeInfo, false);
+
+      const before = JSON.stringify(await getNode(false));
+      const enriched = JSON.stringify(await getNode(true));
+      const after = JSON.stringify(await getNode(false));
+
+      expect(enriched).toContain('typeInfo');
+      expect(after).toBe(before);
+    });
+
     it('should include both type info and examples when both parameters are true', async () => {
       const result = await (server as any).getNode(
         'nodes-base.httpRequest',

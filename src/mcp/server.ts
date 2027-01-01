@@ -3602,7 +3602,8 @@ Full documentation is being prepared. For now, use get_node_essentials for confi
 
       case 'standard': {
         // Use existing getNodeEssentials logic
-        const essentials = await this.getNodeEssentials(nodeType, includeExamples);
+        // Copy it: getNodeEssentials returns the cached object, which later calls share
+        const essentials = { ...(await this.getNodeEssentials(nodeType, includeExamples)) };
         const versionSummary = this.getVersionSummary(nodeType);
 
         // Apply type info enrichment if requested
