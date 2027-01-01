@@ -42,3 +42,27 @@ describe('bin entry consistency (Issue #693 / Issue #711)', () => {
     }
   });
 });
+
+/**
+ * The same drift happened with `files`. Issues #681 and #683 added
+ * `data/workflow-patterns.json` and `data/skills` to `package.json`, but the three places
+ * that publish wrote their own list. The npm package had neither of them.
+ */
+describe('files list consistency (Issue #681 / Issue #683)', () => {
+  it('package.json ships the data files that the server reads', () => {
+    const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf-8'));
+    expect(pkg.files).toEqual(
+      expect.arrayContaining(['data/nodes.db', 'data/workflow-patterns.json', 'data/skills/**/*']),
+    );
+  });
+
+  it.each([
+    'scripts/publish-npm.sh',
+    'scripts/publish-npm-quick.sh',
+    '.github/workflows/release.yml',
+  ])('%s takes the files list from package.json', (relPath) => {
+    const content = fs.readFileSync(path.join(REPO_ROOT, relPath), 'utf-8');
+    const assignments = content.match(/pkg\.files\s*=.*/g);
+    expect(assignments).toEqual(["pkg.files = require('../package.json').files;"]);
+  });
+});

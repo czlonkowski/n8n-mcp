@@ -23,6 +23,8 @@ try {
   assert.equal(manifest.private, undefined);
   assert(!manifest.devDependencies, 'Prepared package must retain runtime-only dependencies');
   const paths = packed.files.map(file => file.path);
+  assert(paths.includes('data/workflow-patterns.json'), 'Workflow patterns are missing from the npm package');
+  assert(paths.some(file => /^data\/skills\/.+\/SKILL\.md$/.test(file)), 'Skills are missing from the npm package');
   assert(!paths.some(file => /^ui-apps\/(src|node_modules)\//.test(file)), 'Development UI files leaked into npm package');
   run('tar', ['-xzf', path.join(scratch, packed.filename), '-C', scratch], root);
   const unpacked = path.join(scratch, 'package');
